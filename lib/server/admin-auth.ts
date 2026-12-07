@@ -4,7 +4,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 
 export const ADMIN_COOKIE = "sr_admin_session";
-export const ADMIN_SESSION_SECONDS = 60 * 60 * 8;
+export const ADMIN_SESSION_SECONDS = 60 * 60 * 24 * 30; // 30 days (owner, 7 Dec 2026)
 
 function adminPassword() {
   return process.env.ADMIN_PASSWORD?.trim() ?? "";
