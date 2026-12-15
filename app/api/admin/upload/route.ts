@@ -11,6 +11,8 @@ const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/h
 const MAX_BYTES = 50 * 1024 * 1024;
 const OUTPUT_WIDTH = 1200;
 const OUTPUT_HEIGHT = 1600;
+// Uploads and edits share one size: 1200x1600 looks the same on screen at about half the bytes, keeping
+// Supabase storage and egress inside the free plan (cleanup on 15 Dec 2026 shrank existing photos to match).
 
 function storagePath(url?: string) {
   const marker = "/storage/v1/object/public/product-images/";
@@ -46,7 +48,7 @@ async function normalizeAndPublish(incomingPath: string) {
   try {
     const normalized = await sharp(Buffer.from(await data.arrayBuffer()), { failOn: "none" })
       .rotate()
-      .resize({ width: 1800, height: 2400, fit: "inside", withoutEnlargement: true })
+      .resize({ width: OUTPUT_WIDTH, height: OUTPUT_HEIGHT, fit: "inside", withoutEnlargement: true })
       .jpeg({ quality: 90, mozjpeg: true })
       .toBuffer();
     await assertVisiblePhoto(normalized);
@@ -106,7 +108,7 @@ export async function POST(req: Request) {
   try {
     normalized = await sharp(Buffer.from(await file.arrayBuffer()), { failOn: "none" })
       .rotate()
-      .resize({ width: 1800, height: 2400, fit: "inside", withoutEnlargement: true })
+      .resize({ width: OUTPUT_WIDTH, height: OUTPUT_HEIGHT, fit: "inside", withoutEnlargement: true })
       .jpeg({ quality: 90, mozjpeg: true })
       .toBuffer();
     await assertVisiblePhoto(normalized);
