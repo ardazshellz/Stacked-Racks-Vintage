@@ -13,14 +13,16 @@ export async function GET() {
   if (!(await isAdminRequest())) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  const { data, error } = await getSupabaseAdmin()
-    .from("orders")
-    .select("*")
-    .order("date_of_sale", { ascending: false });
+  const supabase = getSupabaseAdmin();
+  const [{ data, error }, { data: abandoned }] = await Promise.all([
+    supabase.from("orders").select("*").order("date_of_sale", { ascending: false }),
+    supabase.from("admin_audit_log").select("target_id, details, created_at").eq("action", "checkout.abandoned")
+      .gte("created_at", new Date(Date.now() - 30 * 86400000).toISOString()).order("created_at", { ascending: false }).limit(20),
+  ]);
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
-  return NextResponse.json({ orders: data });
+  return NextResponse.json({ orders: data, abandoned: abandoned ?? [] });
 }
 
 export async function POST(req: Request) {

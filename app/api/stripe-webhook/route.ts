@@ -51,6 +51,36 @@ export async function POST(req: Request) {
     const expired = event.data.object as Stripe.Checkout.Session;
     const token = expired.metadata?.reservation_token;
     if (token) await supabase.rpc("release_product_reservation", { p_token: token });
+    // Record the unfinished checkout once (Stripe can resend events) and warn the owner.
+    const { data: seen } = await supabase.from("admin_audit_log").select("id").eq("action", "checkout.abandoned").eq("target_id", expired.id).limit(1);
+    if (!seen?.length) {
+      const meta = expired.metadata ?? {};
+      const details = {
+        customer_name: meta.customer_name ?? "",
+        customer_email: expired.customer_email ?? expired.customer_details?.email ?? "",
+        customer_phone: meta.customer_phone ?? "",
+        items: metadataArray<string>(meta.item_names, "string"),
+        total: (expired.amount_total ?? 0) / 100,
+      };
+      await supabase.from("admin_audit_log").insert({ action: "checkout.abandoned", target_type: "checkout", target_id: expired.id, details });
+      const gmailPass = process.env.GMAIL_APP_PASSWORD;
+      const gmailUser = process.env.GMAIL_USER ?? "stackedracksvintage@gmail.com";
+      if (gmailPass && gmailPass.length >= 12) {
+        try {
+          await nodemailer.createTransport({ host: "smtp.gmail.com", port: 587, secure: false, auth: { user: gmailUser, pass: gmailPass } }).sendMail({
+            from: `"Stacked Racks Vintage" <${gmailUser}>`,
+            to: process.env.OWNER_EMAIL ?? gmailUser,
+            subject: `Unfinished checkout — ${details.items[0] ?? "item"} · not paid`,
+            html: `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;background:#0a0a0a;color:#fff;padding:32px">
+              <h1 style="color:#F5C300">Checkout not completed</h1><p>Someone started checkout but did not pay within 30 minutes. No money was taken and the item is back on sale.</p>
+              <p>${details.items.map(escapeHtml).join("<br>")}</p><p><strong>Total:</strong> £${details.total.toFixed(2)}</p>
+              <p><strong>Name:</strong> ${escapeHtml(details.customer_name)}<br><strong>Email:</strong> ${escapeHtml(details.customer_email)}<br><strong>Phone:</strong> ${escapeHtml(details.customer_phone)}</p></div>`,
+          });
+        } catch (error) {
+          console.error("Abandoned checkout email failed:", error); // no retry: the admin page still lists it
+        }
+      }
+    }
     return NextResponse.json({ received: true, reservationReleased: Boolean(token) });
   }
 
