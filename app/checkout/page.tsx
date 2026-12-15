@@ -100,7 +100,7 @@ function CheckoutContent() {
     finally { setLoading(false); }
   };
 
-  if (products === undefined) return <main className="min-h-screen bg-[#0a0a0a] flex items-center justify-center"><p className="text-[#888]">Loading your items…</p></main>;
+  if (products === undefined) return <main className="min-h-screen bg-[#0a0a0a] flex items-center justify-center"><h1 className="sr-only">Checkout</h1><p className="text-[#888]">Loading your items…</p></main>;
   if (!products.length) return <main className="min-h-screen bg-[#0a0a0a] flex flex-col items-center justify-center gap-4 px-5 text-center"><h1 className="text-white font-bold text-xl">Your cart is empty.</h1><p className="text-[#888] text-sm">Add an item from the shop, then return here to check out.</p><button onClick={() => router.push("/shop")} className="bg-[#E8500A] text-white font-black text-xs tracking-[0.16em] uppercase px-6 py-3">Browse the shop</button></main>;
 
   const summaryProps = { products, subtotal, discount, postage, total, cartMode, removeItem };
