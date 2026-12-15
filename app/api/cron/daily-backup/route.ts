@@ -28,7 +28,8 @@ export async function GET(req: Request) {
   const { error: uploadError } = await supabase.storage.from("admin-backups").upload(name, payload, { contentType: "application/json", upsert: false });
   if (uploadError) return NextResponse.json({ error: "Backup upload failed" }, { status: 500 });
 
-  const cutoff = Date.now() - 35 * 24 * 60 * 60 * 1000;
+  // Keep 7 days of backups: each one is a full copy, and the free Supabase plan caps storage at 1 GB.
+  const cutoff = Date.now() - 7 * 24 * 60 * 60 * 1000;
   const { data: folders } = await supabase.storage.from("admin-backups").list("", { limit: 100 });
   const oldFolders = (folders ?? []).filter((entry) => /^\d{4}-\d{2}-\d{2}$/.test(entry.name) && new Date(`${entry.name}T00:00:00Z`).getTime() < cutoff);
   for (const folder of oldFolders) {
