@@ -8,7 +8,7 @@ import PurchasedStock from "@/components/admin/PurchasedStock";
 import Scheduler, { plannedItems } from "@/components/admin/Scheduler";
 import PhotoEditor from "@/components/admin/PhotoEditor";
 import AnalyticsDashboard from "@/components/admin/AnalyticsDashboard";
-import WebsiteOrders, { type AbandonedCheckout } from "@/components/admin/WebsiteOrders";
+import { ToPostStrip, WebsiteSalesTab, type AbandonedCheckout } from "@/components/admin/WebsiteOrders";
 import { accountRows, isRecordedSale, SALE_CHANNELS, salesChannel, orderBoughtFrom, orderCostTaxYear, orderPurchaseCost, orderTax, parseMoney, saleStage, taxByStockAge, taxSummary, taxYear, toCsv, toTsv } from "@/lib/sales";
 import { goldilocksPrice, platformProfits } from "@/lib/appraisal";
 import { optimisePhotoForUpload, SAFE_UPLOAD_BYTES, uploadAdminPhoto } from "@/lib/photo-upload";
@@ -28,7 +28,7 @@ import {
   productSizeLabel,
 } from "@/lib/products";
 
-type Tab = "orders" | "purchases" | "listings" | "drafts" | "planner" | "email" | "analytics";
+type Tab = "orders" | "website" | "purchases" | "listings" | "drafts" | "planner" | "email" | "analytics";
 
 interface OrderRow {
   id: string;
@@ -842,7 +842,7 @@ export default function AdminPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-4">
           <div><h1 className="font-black tracking-widest text-sm">STACKED RACKS — ADMIN</h1><p className="text-[#555] text-[10px] mt-1">Live shop management</p></div>
           <nav className="flex gap-1">
-            {(["orders", "purchases", "listings", "drafts", "planner", "analytics", "email"] as const).map((item) => <button key={item} onClick={() => setTab(item)} className={`px-4 py-2 text-[10px] font-black tracking-[0.16em] uppercase border ${tab === item ? "bg-[#E8500A] border-[#E8500A]" : "border-white/10 text-[#777]"}`}>{item === "orders" ? "Sales" : item === "purchases" ? "Purchased stock" : item === "listings" ? "Listing studio" : item === "drafts" ? `Drafts (${waitingProducts.length})` : item === "planner" ? "Drop planner" : item === "analytics" ? "Analytics" : "Email & promos"}</button>)}
+            {(["orders", "website", "purchases", "listings", "drafts", "planner", "analytics", "email"] as const).map((item) => <button key={item} onClick={() => setTab(item)} className={`px-4 py-2 text-[10px] font-black tracking-[0.16em] uppercase border ${tab === item ? "bg-[#E8500A] border-[#E8500A]" : "border-white/10 text-[#777]"}`}>{item === "orders" ? "Sales" : item === "website" ? "Website sales" : item === "purchases" ? "Purchased stock" : item === "listings" ? "Listing studio" : item === "drafts" ? `Drafts (${waitingProducts.length})` : item === "planner" ? "Drop planner" : item === "analytics" ? "Analytics" : "Email & promos"}</button>)}
           </nav>
           <button onClick={handleLogout} className="text-[#666] hover:text-white text-xs">Sign out</button>
         </div>
@@ -854,7 +854,7 @@ export default function AdminPage() {
 
         {tab === "orders" && (
           <section>
-            <WebsiteOrders orders={orders} products={products} abandoned={abandoned} onStatus={(order, status) => void updateOrder(order as OrderRow, status)} />
+            <ToPostStrip orders={orders} products={products} onOpen={() => setTab("website")} />
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3 mb-3">
               {[{ label: "Paid orders", value: paidOrders.length }, { label: "All-time revenue", value: money(revenue) }, { label: "Needs packing", value: pendingFulfilment }, { label: "Sold stock cost", value: money(soldStockCost) }, { label: "Gross profit before fees", value: money(grossProfitBeforeFees) }, { label: "Profit after cost and tax", value: money(grossProfitBeforeFees - taxToSetAside) }].map((stat) => <div key={stat.label} className="bg-[#111] border border-white/8 p-5"><p className="text-[#888] text-[9px] uppercase tracking-[0.2em] mb-2">{stat.label}</p><p className="text-2xl font-black">{stat.value}</p></div>)}
             </div>
@@ -1090,6 +1090,7 @@ export default function AdminPage() {
         )}
         {tab === "planner" && <Scheduler products={products} hiddenProductIds={hiddenProductIds} scheduledReleases={scheduledReleases} quietDrops={quietDrops} now={scheduleNow} busy={scheduleBusy || saving} message={scheduleMessage} updateSchedule={updateSchedule} onEdit={(product) => { editProduct(product); setTab("listings"); }} />}
         {tab === "drafts" && <Scheduler mode="browse" products={products} hiddenProductIds={hiddenProductIds} scheduledReleases={scheduledReleases} quietDrops={quietDrops} now={scheduleNow} busy={scheduleBusy || saving} message={scheduleMessage} updateSchedule={updateSchedule} onEdit={(product) => { editProduct(product); setTab("listings"); }} />}
+        {tab === "website" && <WebsiteSalesTab orders={orders} products={products} abandoned={abandoned} onStatus={(order, status) => void updateOrder(order as OrderRow, status)} />}
         {tab === "purchases" && <PurchasedStock products={products} onProductsChanged={() => void loadDashboard()} />}
         {tab === "email" && <EmailMarketing />}
         {tab === "analytics" && <AnalyticsDashboard />}

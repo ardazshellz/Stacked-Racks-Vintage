@@ -11,6 +11,7 @@ import { discountedPrices } from "@/lib/promotions";
 import { validatePromotion } from "@/lib/server/promotions";
 
 import { productUnavailable } from "@/lib/listing-schedule";
+import { HEARD_FROM_OPTIONS } from "@/lib/traffic-source";
 
 const MAX_ITEMS = 8;
 
@@ -24,7 +25,7 @@ export async function POST(req: Request) {
 
   const stripe = new Stripe(stripeKey);
   const base = process.env.NEXT_PUBLIC_BASE_URL ?? "http://localhost:3000";
-  const { itemIds, itemId, name, email, phone, address, promotionCode } = await req.json();
+  const { itemIds, itemId, name, email, phone, address, promotionCode, heardFrom, cameFrom } = await req.json();
   const requestedIds = [...new Set((Array.isArray(itemIds) ? itemIds : itemId ? [itemId] : []).map(String))].slice(0, MAX_ITEMS);
 
   if (!requestedIds.length || !name || !email || !phone || !address) {
@@ -35,6 +36,8 @@ export async function POST(req: Request) {
   const safeEmail = String(email).trim().toLowerCase().slice(0, 254);
   const safePhone = String(phone).trim().slice(0, 50);
   const safeAddress = String(address).trim().slice(0, 500);
+  const safeHeardFrom = (HEARD_FROM_OPTIONS as readonly string[]).includes(String(heardFrom)) ? String(heardFrom) : "";
+  const safeCameFrom = String(cameFrom ?? "").trim().slice(0, 60);
   if (!safeEmail.includes("@") || safeName.length < 2 || safeAddress.length < 8) {
     return NextResponse.json({ error: "Please check your customer details" }, { status: 400 });
   }
@@ -121,6 +124,8 @@ export async function POST(req: Request) {
         customer_phone: safePhone,
         customer_address: safeAddress,
         reservation_token: reservationToken,
+        heard_from: safeHeardFrom,
+        came_from: safeCameFrom,
       },
       success_url: `${base}/order-confirmation?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${base}/?order=cancelled`,

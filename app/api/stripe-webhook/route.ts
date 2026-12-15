@@ -61,6 +61,8 @@ export async function POST(req: Request) {
         customer_phone: meta.customer_phone ?? "",
         items: metadataArray<string>(meta.item_names, "string"),
         total: (expired.amount_total ?? 0) / 100,
+        heard_from: meta.heard_from ?? "",
+        came_from: meta.came_from ?? "",
       };
       await supabase.from("admin_audit_log").insert({ action: "checkout.abandoned", target_type: "checkout", target_id: expired.id, details });
       const gmailPass = process.env.GMAIL_APP_PASSWORD;
@@ -174,6 +176,8 @@ export async function POST(req: Request) {
         payment_status: "paid",
         fulfilment_status: "paid",
         items,
+        heard_from: metadata.heard_from ?? "",
+        came_from: metadata.came_from ?? "",
         date_of_sale: new Date().toISOString(),
       })
       .select("*")
@@ -277,7 +281,7 @@ export async function POST(req: Request) {
         html: `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;background:#0a0a0a;color:#fff;padding:32px">
           <h1 style="color:#E8500A">New paid order</h1>${itemListHtml}
           <p>Items £${itemPrice.toFixed(2)} · Postage £${postage.toFixed(2)} · <strong>Total £${total.toFixed(2)}</strong></p>
-          <p><strong>Customer:</strong> ${customerName}<br><strong>Email:</strong> ${escapeHtml(customerEmail)}<br><strong>Phone:</strong> ${escapeHtml(order.customer_phone)}</p>
+          <p><strong>Customer:</strong> ${customerName}<br><strong>Email:</strong> ${escapeHtml(customerEmail)}<br><strong>Phone:</strong> ${escapeHtml(order.customer_phone)}<br><strong>Found us via:</strong> ${escapeHtml(order.heard_from || order.came_from || "Unknown")}</p>
           <p style="white-space:pre-line"><strong>Address:</strong><br>${address}</p><p>Order ${escapeHtml(order.id)}</p></div>`,
       });
       await supabase.from("orders").update({ owner_email_sent: true }).eq("id", order.id);
