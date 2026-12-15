@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { saleChannel } from "@/lib/traffic-source";
 
 export interface WebsiteOrder {
   id: string;
@@ -45,6 +46,17 @@ function PaymentBadge({ status }: { status: string }) {
 
 export interface OrderProduct { id: number | string; size: string; displaySize?: string; sku?: string; imageUrls?: string[] }
 
+const orderItems = (order: WebsiteOrder) => order.items?.length ? order.items : [{ id: order.item_id, name: order.item_name, price: order.price }];
+
+function itemInfo(item: { id?: string }, order: WebsiteOrder, products: OrderProduct[]) {
+  const product = products.find((entry) => String(entry.id) === String(item.id ?? ""));
+  return { photo: product?.imageUrls?.[0] || (orderItems(order).length === 1 ? order.photo_url : undefined), size: product?.displaySize || product?.size, sku: product?.sku };
+}
+
+const toPostFirst = (orders: WebsiteOrder[]) => orders
+  .filter((order) => order.source === "stripe" && order.payment_status === "paid" && !isPosted(order))
+  .sort((a, b) => b.date_of_sale.localeCompare(a.date_of_sale));
+
 export default function WebsiteOrders({ orders, products, abandoned, onStatus }: {
   orders: WebsiteOrder[];
   products: OrderProduct[];
@@ -54,7 +66,7 @@ export default function WebsiteOrders({ orders, products, abandoned, onStatus }:
   const [showAll, setShowAll] = useState(false);
   const [copied, setCopied] = useState("");
   const website = orders.filter((order) => order.source === "stripe");
-  const toPost = website.filter((order) => order.payment_status === "paid" && !isPosted(order));
+  const toPost = toPostFirst(website);
   const shown = showAll ? website : toPost;
 
   const copyAddress = async (order: WebsiteOrder) => {
@@ -81,7 +93,7 @@ export default function WebsiteOrders({ orders, products, abandoned, onStatus }:
 
       <div className="grid lg:grid-cols-2 gap-3">
         {shown.map((order) => {
-          const items = order.items?.length ? order.items : [{ id: order.item_id, name: order.item_name, price: order.price }];
+          const items = orderItems(order);
           const status = order.fulfilment_status || "paid";
           return (
             <article key={order.id} className={`bg-[#111] border p-5 ${isPosted(order) ? "border-white/8" : "border-[#E8500A]/50"}`}>
@@ -92,9 +104,7 @@ export default function WebsiteOrders({ orders, products, abandoned, onStatus }:
 
               <ul className="border-y border-white/8 py-3 mb-4 space-y-1">
                 {items.map((item, index) => {
-                  const product = products.find((entry) => String(entry.id) === String(item.id ?? ""));
-                  const photo = product?.imageUrls?.[0] || (items.length === 1 ? order.photo_url : undefined);
-                  const size = product?.displaySize || product?.size;
+                  const { photo, size, sku } = itemInfo(item, order, products);
                   return (
                     <li key={index} className="flex items-center gap-3 text-sm">
                       {photo
@@ -104,7 +114,7 @@ export default function WebsiteOrders({ orders, products, abandoned, onStatus }:
                         <span className="block font-semibold">{item.name}</span>
                         <span className="flex flex-wrap gap-2 mt-1">
                           {size && <span className="bg-[#F5C300] text-[#0a0a0a] px-2 py-0.5 text-[10px] font-black uppercase">Size {size}</span>}
-                          {product?.sku && <span className="text-[#888] text-[10px]">{product.sku}</span>}
+                          {sku && <span className="text-[#888] text-[10px]">{sku}</span>}
                         </span>
                       </span>
                       <span className="text-[#aaa]">{gbp(item.price)}</span>
@@ -160,5 +170,92 @@ export default function WebsiteOrders({ orders, products, abandoned, onStatus }:
         </details>
       )}
     </div>
+  );
+}
+
+/** Small strip at the top of Sales: newest website orders still to post, 2 in view, swipe or arrow for up to 5 more. */
+export function ToPostStrip({ orders, products, onOpen }: { orders: WebsiteOrder[]; products: OrderProduct[]; onOpen: () => void }) {
+  const strip = useRef<HTMLDivElement>(null);
+  const waiting = toPostFirst(orders);
+  if (!waiting.length) return null;
+  const shown = waiting.slice(0, 7);
+  const move = (direction: number) => strip.current?.scrollBy({ left: direction * (strip.current.clientWidth / 2), behavior: "smooth" });
+  return (
+    <div className="mb-6">
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+        <p className="text-[#E8500A] text-[10px] font-black uppercase tracking-[0.25em] whitespace-nowrap">Website · {waiting.length} to post</p>
+        <div className="flex gap-1">
+          {shown.length > 2 && <>
+            <button onClick={() => move(-1)} aria-label="Previous orders" className="border border-white/15 w-8 h-8 text-sm">‹</button>
+            <button onClick={() => move(1)} aria-label="Next orders" className="border border-white/15 w-8 h-8 text-sm">›</button>
+          </>}
+          <button onClick={onOpen} className="border border-[#E8500A]/60 text-[#E8500A] px-3 h-8 text-[10px] font-black uppercase tracking-wider whitespace-nowrap">Open website sales</button>
+        </div>
+      </div>
+      <div ref={strip} className="flex gap-3 overflow-x-auto snap-x snap-mandatory pb-1 [scrollbar-width:thin]">
+        {shown.map((order) => {
+          const first = orderItems(order)[0];
+          const { photo, size } = itemInfo(first, order, products);
+          const town = order.customer_address.split("\n").filter(Boolean).slice(-2, -1)[0] ?? "";
+          return (
+            <button key={order.id} onClick={onOpen} className="snap-start shrink-0 w-[85%] sm:w-[calc(50%-6px)] flex items-center gap-3 bg-[#111] border border-[#E8500A]/50 p-3 text-left hover:border-[#E8500A]">
+              {photo ? <img src={photo} alt="" className="w-14 h-14 object-cover border border-white/10 shrink-0" /> : <span className="w-14 h-14 shrink-0 bg-[#171717] border border-white/10" />}
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-semibold truncate">{first.name}{orderItems(order).length > 1 ? ` +${orderItems(order).length - 1}` : ""}</span>
+                <span className="flex flex-wrap items-center gap-2 mt-1 text-[10px]">
+                  {size && <span className="bg-[#F5C300] text-[#0a0a0a] px-1.5 py-0.5 font-black uppercase">Size {size}</span>}
+                  <span className="text-[#ccc]">{order.customer_name.replace(/\s+/g, " ")}{town ? ` · ${town}` : ""}</span>
+                </span>
+                <span className="block text-[#777] text-[10px] mt-1">{when(order.date_of_sale)} · {gbp(order.total)} · paid</span>
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function Breakdown({ title, rows, label }: { title: string; rows: Array<[string, { orders: number; money: number }]>; label: (key: string) => string }) {
+  return (
+    <div className="bg-[#111] border border-white/8 p-5">
+      <h3 className="font-black mb-3">{title}</h3>
+      {rows.length ? <table className="w-full text-left text-sm"><thead><tr className="border-b border-white/10">{["", "Orders", "Money"].map((heading) => <th key={heading} className="py-2 text-[#888] text-[9px] tracking-[0.16em] uppercase font-black">{heading}</th>)}</tr></thead>
+        <tbody>{rows.map(([key, value]) => <tr key={key} className="border-b border-white/5"><td className="py-2 font-semibold">{label(key)}</td><td className="py-2">{value.orders}</td><td className="py-2 font-bold">{gbp(value.money)}</td></tr>)}</tbody></table>
+        : <p className="text-[#666] text-sm">No website sales yet.</p>}
+    </div>
+  );
+}
+
+/** The Website sales tab: website-only totals, breakdowns, then every order card. */
+export function WebsiteSalesTab({ orders, products, abandoned, onStatus }: {
+  orders: WebsiteOrder[];
+  products: OrderProduct[];
+  abandoned: AbandonedCheckout[];
+  onStatus: (order: WebsiteOrder, status: string) => void;
+}) {
+  const paid = orders.filter((order) => order.source === "stripe" && order.payment_status === "paid");
+  const revenue = paid.reduce((sum, order) => sum + Number(order.total || 0), 0);
+  const group = (key: (order: WebsiteOrder) => string) => [...paid.reduce((map, order) => {
+    const entry = map.get(key(order)) ?? { orders: 0, money: 0 };
+    map.set(key(order), { orders: entry.orders + 1, money: entry.money + Number(order.total || 0) });
+    return map;
+  }, new Map<string, { orders: number; money: number }>())];
+  const byChannel = group(saleChannel).sort((a, b) => b[1].orders - a[1].orders);
+  const byMonth = group((order) => order.date_of_sale.slice(0, 7)).sort((a, b) => b[0].localeCompare(a[0]));
+  const monthName = (key: string) => new Date(`${key}-01T12:00:00Z`).toLocaleDateString("en-GB", { month: "long", year: "numeric" });
+  const stats = [
+    ["Website orders", paid.length], ["Website money", gbp(revenue)], ["Average order", gbp(paid.length ? revenue / paid.length : 0)],
+    ["To post", toPostFirst(orders).length], ["Unfinished checkouts · 30 days", abandoned.length],
+  ];
+  return (
+    <section>
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 mb-6">{stats.map(([label, value]) => <div key={label} className="bg-[#111] border border-white/8 p-5"><p className="text-[#888] text-[9px] uppercase tracking-[0.18em] mb-2">{label}</p><p className="text-2xl font-black">{value}</p></div>)}</div>
+      <div className="grid lg:grid-cols-2 gap-4 mb-8">
+        <Breakdown title="By where they found you" rows={byChannel} label={(key) => key} />
+        <Breakdown title="By month" rows={byMonth} label={monthName} />
+      </div>
+      <WebsiteOrders orders={orders} products={products} abandoned={abandoned} onStatus={onStatus} />
+    </section>
   );
 }
