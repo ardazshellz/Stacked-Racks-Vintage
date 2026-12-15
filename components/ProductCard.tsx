@@ -46,14 +46,14 @@ export default function ProductCard({ product, onClick }: Props) {
             <span className="min-w-0 text-[#888] text-[9px] font-bold tracking-[0.12em] uppercase">{product.category}</span>
           </div>
           <h3 className={`text-sm font-semibold leading-snug mb-1.5 line-clamp-2 ${isSoldOut ? "text-white/50" : "text-white group-hover:text-[#E8500A]"}`}>{displayTitle}</h3>
-          <p className={`text-[13px] sm:text-sm font-semibold leading-snug tracking-wide ${isSoldOut ? "text-[#777]" : "text-[#d2d2d2]"}`}><span>{product.brand}</span><span className="text-[#777] mx-1.5">·</span><span>Fits {productSizeLabel(product)}</span></p>
+          <p className={`text-[13px] sm:text-sm font-semibold leading-snug tracking-wide ${isSoldOut ? "text-[#8a8a8a]" : "text-[#d2d2d2]"}`}><span>{product.brand}</span><span className="text-[#8a8a8a] mx-1.5">·</span><span>Fits {productSizeLabel(product)}</span></p>
         </div>
       </button>
 
       <div className="px-3 sm:px-4 pb-3 sm:pb-4">
         <div className="flex items-center justify-between pt-2 border-t border-white/8">
           <button type="button" onClick={() => setSizeGuideOpen(true)} className="text-[#888] text-[11px] hover:text-white underline underline-offset-2 transition-colors">Size guide</button>
-          <span className={`font-black text-lg ${isSoldOut ? "text-[#666]" : "text-[#E8500A]"}`}>{isSoldOut ? "SOLD" : `£${product.price.toFixed(2)}`}</span>
+          <span className={`font-black text-lg ${isSoldOut ? "text-[#8a8a8a]" : "text-[#E8500A]"}`}>{isSoldOut ? "SOLD" : `£${product.price.toFixed(2)}`}</span>
         </div>
         <Link href={productPath(product)} className="mt-2 min-h-8 flex items-center text-[#aaa] hover:text-white text-[11px] font-bold underline underline-offset-4">View full details</Link>
         {!isSoldOut && <AddToCartButton product={product} className="mt-3 w-full border border-[#E8500A]/60 text-[#E8500A] hover:bg-[#E8500A] hover:text-white py-2.5 text-[11px] font-black tracking-[0.14em] transition-colors" />}

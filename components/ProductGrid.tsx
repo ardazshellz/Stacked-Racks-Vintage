@@ -32,7 +32,7 @@ export default function ProductGrid({ activeSection, products }: Props) {
           >
             {label}
           </h2>
-          <p className="text-[#555] text-xs mt-0.5">
+          <p className="text-[#8a8a8a] text-xs mt-0.5">
             {products.length} item{products.length !== 1 ? "s" : ""}
           </p>
         </div>
@@ -48,7 +48,7 @@ export default function ProductGrid({ activeSection, products }: Props) {
         <div className="text-center py-24 border border-dashed border-white/10">
           <p className="text-5xl mb-5 opacity-30">🔍</p>
           <p className="text-white font-bold text-lg mb-2">Nothing here yet</p>
-          <p className="text-[#555] text-sm">Try a different section or clear your filters</p>
+          <p className="text-[#8a8a8a] text-sm">Try a different section or clear your filters</p>
         </div>
       ) : (
         <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">

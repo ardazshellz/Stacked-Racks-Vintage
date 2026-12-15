@@ -394,7 +394,7 @@ export default function HomePageClient({ initialProducts }: { initialProducts: P
               Order Confirmed!
             </h2>
             <p className="text-[#aaa] text-sm mb-2">Payment received — thank you.</p>
-            <p className="text-[#666] text-sm mb-7">
+            <p className="text-[#8a8a8a] text-sm mb-7">
               You&apos;ll receive a confirmation email shortly. We&apos;ll dispatch within 24–48 hours via Royal Mail.
             </p>
             <button
@@ -410,7 +410,7 @@ export default function HomePageClient({ initialProducts }: { initialProducts: P
         <div className="fixed top-[92px] left-0 right-0 z-50 bg-[#1a0a0a] border-b border-red-500/20 px-4 py-3">
           <div className="max-w-7xl mx-auto flex items-center justify-between">
             <p className="text-[#aaa] text-sm">Payment cancelled — your item is still available.</p>
-            <button onClick={() => setOrderStatus(null)} className="text-[#555] hover:text-white text-xs ml-4">✕</button>
+            <button onClick={() => setOrderStatus(null)} className="text-[#8a8a8a] hover:text-white text-xs ml-4">✕</button>
           </div>
         </div>
       )}
@@ -433,7 +433,7 @@ export default function HomePageClient({ initialProducts }: { initialProducts: P
               >
                 Browse <span className="text-[#E8500A]">All Items</span>
               </h2>
-              <p className="text-[#555] text-xs mt-0.5">
+              <p className="text-[#8a8a8a] text-xs mt-0.5">
                 {filtered.length} item{filtered.length !== 1 ? "s" : ""}
                 {hasFilters && " · filtered"}
               </p>
@@ -443,7 +443,7 @@ export default function HomePageClient({ initialProducts }: { initialProducts: P
               {/* Search */}
               <div className="relative order-first w-full sm:order-none sm:w-auto">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}
-                  className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#555] pointer-events-none">
+                  className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#8a8a8a] pointer-events-none">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
                 </svg>
                 <input type="text" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)}
@@ -486,7 +486,7 @@ export default function HomePageClient({ initialProducts }: { initialProducts: P
                   className={`text-[10px] font-black tracking-[0.15em] uppercase px-3 py-1.5 border transition-all duration-150 ${
                     active
                       ? "bg-[#E8500A] border-[#E8500A] text-white"
-                      : "border-white/15 text-[#666] hover:border-white/35 hover:text-white"
+                      : "border-white/15 text-[#8a8a8a] hover:border-white/35 hover:text-white"
                   }`}
                 >
                   {cat}
@@ -509,7 +509,7 @@ export default function HomePageClient({ initialProducts }: { initialProducts: P
               {filtered.length === 0 ? (
                 <div className="text-center py-16 border border-dashed border-white/10">
                   <p className="text-white font-bold mb-2">No items match</p>
-                  <p className="text-[#555] text-sm mb-4">Try clearing your filters</p>
+                  <p className="text-[#8a8a8a] text-sm mb-4">Try clearing your filters</p>
                   <button onClick={clearFilters}
                     className="text-xs text-[#E8500A] border border-[#E8500A] px-5 py-2 font-bold tracking-widest uppercase hover:bg-[#E8500A] hover:text-white transition-colors">
                     Clear Filters

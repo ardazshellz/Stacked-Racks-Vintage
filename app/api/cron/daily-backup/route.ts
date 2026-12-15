@@ -36,5 +36,7 @@ export async function GET(req: Request) {
     const paths = (files ?? []).map((file) => `${folder.name}/${file.name}`);
     if (paths.length) await supabase.storage.from("admin-backups").remove(paths);
   }
+  // Rate-limit windows are at most an hour; drop rows older than two days so the table stays small.
+  await supabase.from("admin_rate_limits").delete().lt("created_at", new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString());
   return NextResponse.json({ ok: true, backup: name });
 }

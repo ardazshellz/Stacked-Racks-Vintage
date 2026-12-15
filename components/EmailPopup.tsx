@@ -199,9 +199,9 @@ export default function EmailPopup() {
                 </button>
               </form>
 
-              <p className="text-[#777] text-[11px] text-center mt-3 leading-relaxed">
+              <p className="text-[#8a8a8a] text-[11px] text-center mt-3 leading-relaxed">
                 No spam. Unsubscribe any time. By signing up you agree to our{" "}
-                <a href="/legal/privacy" className="underline hover:text-[#777] transition-colors">privacy policy</a>.
+                <a href="/legal/privacy" className="underline hover:text-[#8a8a8a] transition-colors">privacy policy</a>.
               </p>
             </>
           ) : (

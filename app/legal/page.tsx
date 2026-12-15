@@ -27,7 +27,7 @@ export default function LegalPage() {
     <div className="min-h-screen bg-[#0a0a0a]">
       <Navbar />
 
-      <div className="mt-[92px] max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+      <main className="mt-[92px] max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
         {/* Header */}
         <div className="mb-14">
           <p className="text-[#E8500A] text-[10px] font-black tracking-[0.3em] uppercase mb-4">Legal</p>
@@ -37,7 +37,7 @@ export default function LegalPage() {
           >
             Terms & Policies
           </h1>
-          <p className="text-[#555] text-sm">Last updated: 3 October 2026</p>
+          <p className="text-[#8a8a8a] text-sm">Last updated: 3 October 2026</p>
         </div>
 
         <div className="border-t border-white/5 pt-12">
@@ -150,7 +150,7 @@ export default function LegalPage() {
             Contact Us
           </a>
         </div>
-      </div>
+      </main>
 
       <Footer />
     </div>

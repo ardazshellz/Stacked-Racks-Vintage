@@ -93,7 +93,7 @@ export default function ProductModal({ product, onClose }: Props) {
           <Image src={images[activeImage]} alt={`${product.name} — photo ${activeImage + 1}`} fill sizes="(max-width: 640px) 100vw, 55vw" className="object-contain" priority={activeImage === 0} />
         </button>
       ) : (
-        <div className="text-center px-6"><div className="text-[6rem] mb-4 opacity-40">{icon}</div><p className="text-[#555] text-sm">Photo coming soon</p></div>
+        <div className="text-center px-6"><div className="text-[6rem] mb-4 opacity-40">{icon}</div><p className="text-[#8a8a8a] text-sm">Photo coming soon</p></div>
       )}
       {images.length > 1 && <>
         <button type="button" onClick={previousImage} aria-label="Previous product photo" className="absolute left-3 top-1/2 -translate-y-1/2 z-20 w-10 h-10 bg-black/70 border border-white/20 text-white text-xl">‹</button>
@@ -132,7 +132,7 @@ export default function ProductModal({ product, onClose }: Props) {
               <span className="text-[#888] text-[10px] font-bold tracking-[0.16em] uppercase">{product.category}</span>
             </div>
             {vintedItemUrl ? <a href={vintedItemUrl} target="_blank" rel="noopener noreferrer" className="block text-white hover:text-[#F5C300] transition-colors" aria-label={`View ${product.name} on Vinted`}><h2 className="text-xl sm:text-2xl font-black mb-1 leading-tight" style={{ fontFamily: "var(--font-playfair-display), serif" }}>{displayTitle}</h2></a> : <h2 className="text-white text-xl sm:text-2xl font-black mb-1 leading-tight" style={{ fontFamily: "var(--font-playfair-display), serif" }}>{displayTitle}</h2>}
-            <p className="text-[#d2d2d2] text-[15px] sm:text-base font-semibold leading-snug mb-5"><span>{product.brand}</span><span className="text-[#777] mx-2">·</span>Fits {productSizeLabel(product)}</p>
+            <p className="text-[#d2d2d2] text-[15px] sm:text-base font-semibold leading-snug mb-5"><span>{product.brand}</span><span className="text-[#8a8a8a] mx-2">·</span>Fits {productSizeLabel(product)}</p>
 
             {!!descriptionLines.length && <div className={product.editorialStory ? "border-l-2 border-[#E8500A]/50 pl-4 mb-5" : "mb-5"}>{descriptionLines.map((line, index) => <p key={`${line}-${index}`} className={`${product.editorialStory ? "text-[#bbb] italic" : "text-[#bbb]"} text-sm leading-relaxed mb-2 last:mb-0`}>{line}</p>)}</div>}
 
@@ -140,9 +140,9 @@ export default function ProductModal({ product, onClose }: Props) {
               {[["Fits", productSizeLabel(product)], ["Era", product.era], ["Condition", product.condition], ["Fit", product.fit]].map(([label, value]) => <div key={label} className="bg-[#1a1a1a] border border-white/8 p-2.5 text-center"><p className="text-[#888] text-[10px] uppercase tracking-[0.14em] mb-1">{label}</p><p className="text-white font-bold text-xs leading-tight">{value}</p></div>)}
             </div>
 
-            {!!measurements.length && <div className="mb-5 border border-white/10 p-4"><div className="flex items-center justify-between mb-3"><p className="text-white text-xs font-black tracking-[0.16em] uppercase">Measurements</p><span className="text-[#777] text-[11px]">Measured flat</span></div><div className="grid grid-cols-3 gap-2">{measurements.map(([label, value]) => <div key={label}><p className="text-[#777] text-[10px] uppercase mb-1">{label}</p><p className="text-white text-sm font-bold">{value}</p></div>)}</div></div>}
+            {!!measurements.length && <div className="mb-5 border border-white/10 p-4"><div className="flex items-center justify-between mb-3"><p className="text-white text-xs font-black tracking-[0.16em] uppercase">Measurements</p><span className="text-[#8a8a8a] text-[11px]">Measured flat</span></div><div className="grid grid-cols-3 gap-2">{measurements.map(([label, value]) => <div key={label}><p className="text-[#8a8a8a] text-[10px] uppercase mb-1">{label}</p><p className="text-white text-sm font-bold">{value}</p></div>)}</div></div>}
 
-            {!!garmentFacts.length && <dl className="mb-5 divide-y divide-white/8 border-y border-white/8">{garmentFacts.map(([label, value]) => <div key={label} className="grid grid-cols-[90px_1fr] gap-3 py-2.5 text-sm"><dt className="text-[#777]">{label}</dt><dd className="text-[#ccc]">{value}</dd></div>)}</dl>}
+            {!!garmentFacts.length && <dl className="mb-5 divide-y divide-white/8 border-y border-white/8">{garmentFacts.map(([label, value]) => <div key={label} className="grid grid-cols-[90px_1fr] gap-3 py-2.5 text-sm"><dt className="text-[#8a8a8a]">{label}</dt><dd className="text-[#ccc]">{value}</dd></div>)}</dl>}
 
             <div className="bg-emerald-500/[0.06] border border-emerald-500/20 p-3 mb-5 space-y-1.5 text-xs">
               <p className="text-emerald-300 font-bold">● In stock · Dispatches within 24–48 hours</p>
@@ -150,7 +150,7 @@ export default function ProductModal({ product, onClose }: Props) {
               <p className="text-[#bbb]">14-day returns · <Link href="/legal" className="underline text-white">View returns policy</Link></p>
             </div>
 
-            <div className="flex items-center justify-between mb-5 mt-auto"><span className="text-[#E8500A] font-black text-3xl">£{product.price.toFixed(2)}</span><div className="text-right">{qualifiesForFreeShipping(product.price) ? <><p className="text-emerald-300 text-xs font-bold">Free UK shipping</p><p className="text-[#777] text-[11px]">applied at checkout</p></> : <><p className="text-[#bbb] text-xs">£{(FREE_SHIPPING_THRESHOLD - product.price).toFixed(2)} from free shipping</p><p className="text-[#777] text-[11px]">UK orders over £{FREE_SHIPPING_THRESHOLD}</p></>}</div></div>
+            <div className="flex items-center justify-between mb-5 mt-auto"><span className="text-[#E8500A] font-black text-3xl">£{product.price.toFixed(2)}</span><div className="text-right">{qualifiesForFreeShipping(product.price) ? <><p className="text-emerald-300 text-xs font-bold">Free UK shipping</p><p className="text-[#8a8a8a] text-[11px]">applied at checkout</p></> : <><p className="text-[#bbb] text-xs">£{(FREE_SHIPPING_THRESHOLD - product.price).toFixed(2)} from free shipping</p><p className="text-[#8a8a8a] text-[11px]">UK orders over £{FREE_SHIPPING_THRESHOLD}</p></>}</div></div>
 
             <div className="sticky bottom-0 z-10 bg-[#111] border-t border-white/10 pt-3 pb-1 space-y-2">
               <AddToCartButton product={product} className="w-full bg-[#E8500A] text-white font-black text-xs tracking-[0.2em] uppercase py-4 hover:bg-[#c94009] transition-colors shadow-[0_4px_24px_rgba(232,80,10,0.3)]" />
@@ -158,7 +158,7 @@ export default function ProductModal({ product, onClose }: Props) {
               <Link href={productPath(product)} className="flex items-center justify-center w-full text-white/80 font-bold text-[11px] tracking-[0.15em] uppercase py-2 hover:text-white transition-colors">Open full product page →</Link>
               <a href={vintedItemUrl ?? "https://www.vinted.co.uk/member/59714764-stackedracks"} target="_blank" rel="noopener noreferrer" className="flex items-center justify-center w-full text-[#888] font-bold text-[11px] tracking-[0.15em] uppercase py-2 hover:text-white transition-colors">{vintedItemUrl ? "View this item on Vinted ↗" : "View our Vinted shop ↗"}</a>
             </div>
-            <p className="text-center text-[#777] text-[11px] mt-3">Secure Stripe checkout · Cards, Apple Pay and Google Pay where available</p>
+            <p className="text-center text-[#8a8a8a] text-[11px] mt-3">Secure Stripe checkout · Cards, Apple Pay and Google Pay where available</p>
           </div>
         </div>
       </div>

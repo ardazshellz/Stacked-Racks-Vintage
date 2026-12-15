@@ -144,7 +144,7 @@ function Sidebar(props: SidebarProps) {
 
         {/* Count */}
         <div className="border-t border-white/5 pt-5">
-          <p className="text-[#555] text-[10px] uppercase tracking-widest">
+          <p className="text-[#8a8a8a] text-[10px] uppercase tracking-widest">
             {resultCount} item{resultCount !== 1 ? "s" : ""} found
           </p>
         </div>
@@ -328,7 +328,7 @@ function ShopContent({ initialProducts }: { initialProducts: Product[] }) {
             <div>
               <button
                 onClick={() => router.push("/")}
-                className="text-[#555] text-xs tracking-widest uppercase hover:text-[#aaa] transition-colors mb-3 flex items-center gap-1.5"
+                className="text-[#8a8a8a] text-xs tracking-widest uppercase hover:text-[#aaa] transition-colors mb-3 flex items-center gap-1.5"
               >
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="w-3 h-3">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M19 12H5M12 19l-7-7 7-7" />
@@ -349,7 +349,7 @@ function ShopContent({ initialProducts }: { initialProducts: Product[] }) {
                   <><span className="text-[#E8500A]">Browse</span> All Items</>
                 )}
               </h1>
-              <p className="text-[#555] text-xs mt-1 tracking-wide">
+              <p className="text-[#8a8a8a] text-xs mt-1 tracking-wide">
                 {filtered.length} item{filtered.length !== 1 ? "s" : ""}
                 {hasFilters && " · filtered"}
               </p>
@@ -375,7 +375,7 @@ function ShopContent({ initialProducts }: { initialProducts: Product[] }) {
           <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 mt-5 max-w-2xl">
             <label className="relative" htmlFor="shop-search">
               <span className="sr-only">Search products</span>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#666] pointer-events-none"><path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-5.2-5.2m0 0A7.5 7.5 0 105.2 5.2a7.5 7.5 0 0010.6 10.6z" /></svg>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#8a8a8a] pointer-events-none"><path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-5.2-5.2m0 0A7.5 7.5 0 105.2 5.2a7.5 7.5 0 0010.6 10.6z" /></svg>
               <input id="shop-search" type="search" value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} placeholder="Search name, brand, size…" className="w-full bg-[#151515] border border-white/20 text-white text-sm pl-10 pr-3 py-3 outline-none focus:border-[#E8500A] placeholder:text-white/40" />
             </label>
             <label htmlFor="shop-sort">
@@ -412,7 +412,7 @@ function ShopContent({ initialProducts }: { initialProducts: Product[] }) {
                 </span>
               ))}
               <button onClick={sidebarProps.onClear}
-                className="text-[#555] text-[10px] uppercase tracking-widest hover:text-[#aaa] transition-colors px-1">
+                className="text-[#8a8a8a] text-[10px] uppercase tracking-widest hover:text-[#aaa] transition-colors px-1">
                 Clear all
               </button>
             </div>
@@ -432,7 +432,7 @@ function ShopContent({ initialProducts }: { initialProducts: Product[] }) {
               <div className="text-center py-24 border border-dashed border-white/10">
                 <p className="text-5xl mb-5 opacity-30">🔍</p>
                 <p className="text-white font-bold text-lg mb-2">No items match</p>
-                <p className="text-[#555] text-sm mb-6">Try removing some filters</p>
+                <p className="text-[#8a8a8a] text-sm mb-6">Try removing some filters</p>
                 <button
                   onClick={sidebarProps.onClear}
                   className="text-xs text-[#E8500A] border border-[#E8500A] px-6 py-2.5 font-bold tracking-widest uppercase hover:bg-[#E8500A] hover:text-white transition-colors"
