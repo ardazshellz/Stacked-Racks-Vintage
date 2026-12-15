@@ -8,6 +8,7 @@ import PurchasedStock from "@/components/admin/PurchasedStock";
 import Scheduler, { plannedItems } from "@/components/admin/Scheduler";
 import PhotoEditor from "@/components/admin/PhotoEditor";
 import AnalyticsDashboard from "@/components/admin/AnalyticsDashboard";
+import WebsiteOrders, { type AbandonedCheckout } from "@/components/admin/WebsiteOrders";
 import { accountRows, isRecordedSale, SALE_CHANNELS, salesChannel, orderBoughtFrom, orderCostTaxYear, orderPurchaseCost, orderTax, parseMoney, saleStage, taxByStockAge, taxSummary, taxYear, toCsv, toTsv } from "@/lib/sales";
 import { goldilocksPrice, platformProfits } from "@/lib/appraisal";
 import { optimisePhotoForUpload, SAFE_UPLOAD_BYTES, uploadAdminPhoto } from "@/lib/photo-upload";
@@ -236,6 +237,7 @@ export default function AdminPage() {
   const [loginError, setLoginError] = useState("");
   const [tab, setTab] = useState<Tab>("orders");
   const [orders, setOrders] = useState<OrderRow[]>([]);
+  const [abandoned, setAbandoned] = useState<AbandonedCheckout[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [hiddenProductIds, setHiddenProductIds] = useState<string[]>([]);
   const [scheduledReleases, setScheduledReleases] = useState<Record<string, string>>({});
@@ -292,6 +294,7 @@ export default function AdminPage() {
       const productsData = await productsResponse.json();
       if (!ordersResponse.ok) throw new Error(ordersData.error ?? "Could not load orders");
       setOrders(ordersData.orders ?? []);
+      setAbandoned(ordersData.abandoned ?? []);
       const deletedIds = new Set<string>(productsData.deletedProductIds ?? []);
       setProducts((productsData.products ?? []).filter((product: Product) => !deletedIds.has(String(product.id))));
       setHiddenProductIds(productsData.hiddenProductIds ?? []);
@@ -851,6 +854,7 @@ export default function AdminPage() {
 
         {tab === "orders" && (
           <section>
+            <WebsiteOrders orders={orders} products={products} abandoned={abandoned} onStatus={(order, status) => void updateOrder(order as OrderRow, status)} />
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3 mb-3">
               {[{ label: "Paid orders", value: paidOrders.length }, { label: "All-time revenue", value: money(revenue) }, { label: "Needs packing", value: pendingFulfilment }, { label: "Sold stock cost", value: money(soldStockCost) }, { label: "Gross profit before fees", value: money(grossProfitBeforeFees) }, { label: "Profit after cost and tax", value: money(grossProfitBeforeFees - taxToSetAside) }].map((stat) => <div key={stat.label} className="bg-[#111] border border-white/8 p-5"><p className="text-[#888] text-[9px] uppercase tracking-[0.2em] mb-2">{stat.label}</p><p className="text-2xl font-black">{stat.value}</p></div>)}
             </div>
