@@ -5,7 +5,9 @@ import { useState } from "react";
 export interface WebsiteOrder {
   id: string;
   source: string;
+  item_id?: string;
   item_name: string;
+  photo_url?: string;
   price: number | string;
   postage: number | string;
   total: number | string;
@@ -18,7 +20,7 @@ export interface WebsiteOrder {
   fulfilment_status?: string;
   tracking_number?: string;
   customer_email_sent?: boolean;
-  items?: Array<{ name?: string; price?: number | string }>;
+  items?: Array<{ id?: string; name?: string; price?: number | string }>;
 }
 
 export interface AbandonedCheckout {
@@ -39,8 +41,11 @@ function PaymentBadge({ status }: { status: string }) {
   return <span className={`border px-2 py-1 text-[9px] font-black uppercase tracking-wider ${style}`}>{label}</span>;
 }
 
-export default function WebsiteOrders({ orders, abandoned, onStatus }: {
+export interface OrderProduct { id: number | string; size: string; displaySize?: string; sku?: string; imageUrls?: string[] }
+
+export default function WebsiteOrders({ orders, products, abandoned, onStatus }: {
   orders: WebsiteOrder[];
+  products: OrderProduct[];
   abandoned: AbandonedCheckout[];
   onStatus: (order: WebsiteOrder, status: string) => void;
 }) {
@@ -74,7 +79,7 @@ export default function WebsiteOrders({ orders, abandoned, onStatus }: {
 
       <div className="grid lg:grid-cols-2 gap-3">
         {shown.map((order) => {
-          const items = order.items?.length ? order.items : [{ name: order.item_name, price: order.price }];
+          const items = order.items?.length ? order.items : [{ id: order.item_id, name: order.item_name, price: order.price }];
           const status = order.fulfilment_status || "paid";
           return (
             <article key={order.id} className={`bg-[#111] border p-5 ${isPosted(order) ? "border-white/8" : "border-[#E8500A]/50"}`}>
@@ -84,7 +89,26 @@ export default function WebsiteOrders({ orders, abandoned, onStatus }: {
               </div>
 
               <ul className="border-y border-white/8 py-3 mb-4 space-y-1">
-                {items.map((item, index) => <li key={index} className="flex justify-between gap-3 text-sm"><span className="font-semibold">{item.name}</span><span className="text-[#aaa]">{gbp(item.price)}</span></li>)}
+                {items.map((item, index) => {
+                  const product = products.find((entry) => String(entry.id) === String(item.id ?? ""));
+                  const photo = product?.imageUrls?.[0] || (items.length === 1 ? order.photo_url : undefined);
+                  const size = product?.displaySize || product?.size;
+                  return (
+                    <li key={index} className="flex items-center gap-3 text-sm">
+                      {photo
+                        ? <a href={photo} target="_blank" rel="noreferrer" title="Open photo" className="shrink-0"><img src={photo} alt={item.name ?? "Item"} className="w-16 h-16 object-cover border border-white/10" /></a>
+                        : <span className="shrink-0 w-16 h-16 grid place-items-center bg-[#171717] border border-white/10 text-[#555] text-[8px] uppercase">No photo</span>}
+                      <span className="flex-1 min-w-0">
+                        <span className="block font-semibold">{item.name}</span>
+                        <span className="flex flex-wrap gap-2 mt-1">
+                          {size && <span className="bg-[#F5C300] text-[#0a0a0a] px-2 py-0.5 text-[10px] font-black uppercase">Size {size}</span>}
+                          {product?.sku && <span className="text-[#888] text-[10px]">{product.sku}</span>}
+                        </span>
+                      </span>
+                      <span className="text-[#aaa]">{gbp(item.price)}</span>
+                    </li>
+                  );
+                })}
                 <li className="flex justify-between gap-3 text-[11px] text-[#888]"><span>Postage {gbp(order.postage)}</span><span className="text-white font-black">Total {gbp(order.total)}</span></li>
               </ul>
 

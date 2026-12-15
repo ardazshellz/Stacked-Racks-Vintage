@@ -854,7 +854,7 @@ export default function AdminPage() {
 
         {tab === "orders" && (
           <section>
-            <WebsiteOrders orders={orders} abandoned={abandoned} onStatus={(order, status) => void updateOrder(order as OrderRow, status)} />
+            <WebsiteOrders orders={orders} products={products} abandoned={abandoned} onStatus={(order, status) => void updateOrder(order as OrderRow, status)} />
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3 mb-3">
               {[{ label: "Paid orders", value: paidOrders.length }, { label: "All-time revenue", value: money(revenue) }, { label: "Needs packing", value: pendingFulfilment }, { label: "Sold stock cost", value: money(soldStockCost) }, { label: "Gross profit before fees", value: money(grossProfitBeforeFees) }, { label: "Profit after cost and tax", value: money(grossProfitBeforeFees - taxToSetAside) }].map((stat) => <div key={stat.label} className="bg-[#111] border border-white/8 p-5"><p className="text-[#888] text-[9px] uppercase tracking-[0.2em] mb-2">{stat.label}</p><p className="text-2xl font-black">{stat.value}</p></div>)}
             </div>
