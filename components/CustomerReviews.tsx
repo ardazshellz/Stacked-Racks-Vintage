@@ -46,7 +46,7 @@ export default function CustomerReviews() {
           >
             What our customers say
           </h2>
-          <p className="mt-3 text-center text-xs tracking-wide text-[#777] sm:text-sm">
+          <p className="mt-3 text-center text-xs tracking-wide text-[#8a8a8a] sm:text-sm">
             Swipe to read more verified buyer feedback
           </p>
         </div>
@@ -54,6 +54,8 @@ export default function CustomerReviews() {
         <div
           className="scrollbar-none mt-8 flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain px-4 pb-3 sm:gap-4 sm:px-6 lg:px-8"
           aria-label="Customer reviews"
+          role="region"
+          tabIndex={0}
         >
           {REVIEWS.map((review) => (
             <article

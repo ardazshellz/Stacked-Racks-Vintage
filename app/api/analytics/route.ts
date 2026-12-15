@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/server/supabase";
+import { sameOrigin, withinRateLimit } from "@/lib/server/request-security";
 
 const EVENTS = new Set(["page_view", "product_view", "product_click", "add_to_cart", "checkout_started"]);
 
@@ -15,6 +16,10 @@ export async function POST(req: Request) {
   if (req.headers.get("cookie")?.includes("sr_analytics_exclude=1")) {
     return new NextResponse(null, { status: 204 });
   }
+  if (!sameOrigin(req)) return NextResponse.json({ error: "Invalid request" }, { status: 403 });
+  // Caps database writes from one address so a bot cannot flood site_events (and the Supabase bill).
+  // Over the limit the event is dropped quietly; the visitor's page is unaffected.
+  if (!(await withinRateLimit(req, "analytics", 300, 3600))) return new NextResponse(null, { status: 204 });
 
   const body = (await req.json().catch(() => null)) as Record<string, unknown> | null;
   const eventName = clean(body?.event, 40);

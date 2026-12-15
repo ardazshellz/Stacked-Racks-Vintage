@@ -40,7 +40,7 @@ export default function SizeGuide({ onClose }: Props) {
             >
               Size Guide
             </h3>
-            <p className="text-[#555] text-[10px] mt-0.5 tracking-wide">Measurements are approximate</p>
+            <p className="text-[#8a8a8a] text-[10px] mt-0.5 tracking-wide">Measurements are approximate</p>
           </div>
           <button
             onClick={onClose}
@@ -87,7 +87,7 @@ export default function SizeGuide({ onClose }: Props) {
 
         {/* Note */}
         <div className="px-5 py-4 border-t border-white/8">
-          <p className="text-[#555] text-[10px] leading-relaxed">
+          <p className="text-[#8a8a8a] text-[10px] leading-relaxed">
             Vintage sizing runs smaller than modern cuts. When in doubt, size up.
             DM us on Instagram if you need help with fit.
           </p>

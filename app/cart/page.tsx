@@ -58,7 +58,7 @@ export default function CartPage() {
           </div>
           <Link href="/checkout?cart=true" className="flex min-h-[52px] items-center justify-center bg-[#E8500A] text-base font-bold uppercase tracking-[0.08em] text-[#0a0a0a] transition-colors hover:bg-[#FF6A24]">Checkout</Link>
           <Link href="/shop" className="flex min-h-12 items-center justify-center text-sm text-[#a39b90] underline underline-offset-4 hover:text-white">Continue shopping</Link>
-          <p className="text-center text-xs text-[#777]">Discount codes are entered at checkout.</p>
+          <p className="text-center text-xs text-[#8a8a8a]">Discount codes are entered at checkout.</p>
         </aside>
       </div>}
     </div>
