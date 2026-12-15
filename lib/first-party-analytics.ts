@@ -1,5 +1,7 @@
 "use client";
 
+import { landingChannel } from "@/lib/traffic-source";
+
 type EventName = "page_view" | "product_view" | "product_click" | "add_to_cart" | "checkout_started";
 
 function randomId() {
@@ -35,4 +37,23 @@ export function trackFirstParty(event: EventName, details: { productId?: string;
     return;
   }
   void fetch("/api/analytics", { method: "POST", headers: { "Content-Type": "application/json" }, body: payload, keepalive: true });
+}
+
+declare global { interface Window { __srLanding?: string } }
+
+/** Note where this visit began (link tag or referring site). Kept in memory; also in sessionStorage when cookies are accepted, so a reload keeps it. */
+export function rememberLandingSource() {
+  if (typeof window === "undefined" || window.__srLanding) return;
+  const consented = window.localStorage.getItem("sr_cookie_consent") === "accepted";
+  const stored = consented ? window.sessionStorage.getItem("sr_landing_source") : null;
+  const host = (() => { try { return document.referrer ? new URL(document.referrer).hostname : ""; } catch { return ""; } })();
+  const channel = landingChannel(`${window.location.pathname}${window.location.search}`, host);
+  // An empty channel means the visitor came from this shop itself (a reload): keep what we had.
+  window.__srLanding = stored || channel || "";
+  if (consented && window.__srLanding) window.sessionStorage.setItem("sr_landing_source", window.__srLanding);
+}
+
+export function landingSource() {
+  if (typeof window === "undefined") return "";
+  return window.__srLanding || (window.localStorage.getItem("sr_cookie_consent") === "accepted" ? window.sessionStorage.getItem("sr_landing_source") ?? "" : "");
 }

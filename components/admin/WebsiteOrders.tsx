@@ -20,6 +20,8 @@ export interface WebsiteOrder {
   fulfilment_status?: string;
   tracking_number?: string;
   customer_email_sent?: boolean;
+  heard_from?: string;
+  came_from?: string;
   items?: Array<{ id?: string; name?: string; price?: number | string }>;
 }
 
@@ -123,6 +125,7 @@ export default function WebsiteOrders({ orders, products, abandoned, onStatus }:
                   <p className="text-[#666] text-[9px] font-black uppercase tracking-[0.18em] mb-1">Contact</p>
                   {order.customer_phone && <a href={`tel:${order.customer_phone}`} className="block hover:text-[#F5C300]">{order.customer_phone}</a>}
                   <a href={`mailto:${order.customer_email}`} className="block break-all hover:text-[#F5C300]">{order.customer_email}</a>
+                  <p className="text-[10px] pt-1 text-[#aaa]">Found us via: <b className="text-white">{order.heard_from || order.came_from || "Unknown"}</b>{order.heard_from && order.came_from && order.came_from !== order.heard_from ? <span className="text-[#777]"> (site saw {order.came_from})</span> : order.heard_from ? <span className="text-[#777]"> (buyer said)</span> : order.came_from ? <span className="text-[#777]"> (tracked)</span> : null}</p>
                   <p className={`text-[10px] pt-1 ${order.customer_email_sent ? "text-emerald-400" : "text-[#F5C300]"}`}>{order.customer_email_sent ? "✓ Receipt emailed to buyer" : "Receipt not sent yet"}</p>
                 </div>
               </div>

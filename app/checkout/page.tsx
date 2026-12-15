@@ -7,7 +7,8 @@ import Navbar from "@/components/Navbar";
 import { getCartIds, removeCartItem } from "@/lib/cart";
 import { productSizeLabel, websiteProductTitle, type Product } from "@/lib/products";
 import { trackEvent } from "@/lib/analytics";
-import { trackFirstParty } from "@/lib/first-party-analytics";
+import { landingSource, trackFirstParty } from "@/lib/first-party-analytics";
+import { HEARD_FROM_OPTIONS } from "@/lib/traffic-source";
 import { calculatePostage, FREE_SHIPPING_THRESHOLD } from "@/lib/shipping";
 import { trackMetaEvent } from "@/lib/meta-pixel";
 
@@ -43,6 +44,7 @@ function CheckoutContent() {
   const [addressLine, setAddressLine] = useState("");
   const [city, setCity] = useState("");
   const [postcode, setPostcode] = useState("");
+  const [heardFrom, setHeardFrom] = useState("");
   const [promotionInput, setPromotionInput] = useState("");
   const [promotionApplied, setPromotionApplied] = useState(false);
   const [promotionPercent, setPromotionPercent] = useState(0);
@@ -92,7 +94,7 @@ function CheckoutContent() {
       trackEvent("begin_checkout", { value: total, currency: "GBP", items: products.length });
       trackFirstParty("checkout_started");
       trackMetaEvent("InitiateCheckout", { content_ids: products.map((product) => String(product.id)), content_type: "product", value: total, currency: "GBP", num_items: products.length });
-      const response = await fetch("/api/create-checkout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ itemIds: products.map((product) => product.id), name, email, phone, address, promotionCode: promotionApplied ? promotionInput.trim().toUpperCase() : "" }) });
+      const response = await fetch("/api/create-checkout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ itemIds: products.map((product) => product.id), name, email, phone, address, promotionCode: promotionApplied ? promotionInput.trim().toUpperCase() : "", heardFrom, cameFrom: landingSource() }) });
       const data = await response.json();
       if (data.url) window.location.href = data.url;
       else setError(data.error ?? "Something went wrong — please try again.");
@@ -109,6 +111,7 @@ function CheckoutContent() {
     <details className="lg:hidden bg-[#111] border border-white/10 mb-7"><summary className="cursor-pointer list-none flex items-center justify-between gap-4 p-4"><span><span className="block text-[#E8500A] text-[11px] font-black tracking-[0.18em] uppercase">Order summary</span><span className="text-[#999] text-xs">{products.length} item{products.length === 1 ? "" : "s"} · {postage === 0 ? "Free delivery" : "UK tracked delivery"}</span></span><span className="text-white font-black text-lg">£{total.toFixed(2)}⌄</span></summary><SummaryContent {...summaryProps} /></details>
     <div className="grid lg:grid-cols-[1fr_420px] gap-10 items-start"><div><p className="text-[#E8500A] text-[11px] font-black tracking-[0.25em] uppercase mb-3">Secure checkout</p><h1 className="text-white text-2xl sm:text-3xl font-black tracking-wider mb-2" style={{ fontFamily: "var(--font-playfair-display), serif" }}>Delivery details</h1><p className="text-[#999] text-sm mb-7">We only use these details to fulfil your order.</p>
       <form onSubmit={handleSubmit} className="space-y-4"><Field label="Full name" value={name} onChange={setName} placeholder="John Smith" autoComplete="name" required /><Field label="Email" value={email} onChange={setEmail} type="email" placeholder="john@email.com" autoComplete="email" required /><Field label="Phone" value={phone} onChange={setPhone} type="tel" placeholder="+44 7700 900000" autoComplete="tel" required /><Field label="Address line" value={addressLine} onChange={setAddressLine} placeholder="12 Example Street" autoComplete="address-line1" required /><div className="grid sm:grid-cols-2 gap-4"><Field label="Town or city" value={city} onChange={setCity} placeholder="London" autoComplete="address-level2" required /><Field label="Postcode" value={postcode} onChange={setPostcode} placeholder="SW1A 1AA" autoComplete="postal-code" required /></div>
+        <div><label htmlFor="heard-from" className="block text-[#aaa] text-[11px] tracking-[0.16em] uppercase mb-2">How did you find us? <span className="normal-case tracking-normal text-[#777]">(optional)</span></label><select id="heard-from" value={heardFrom} onChange={(event) => setHeardFrom(event.target.value)} className="w-full bg-[#1a1a1a] border border-white/15 text-white text-base sm:text-sm px-4 py-3.5 outline-none focus:border-[#E8500A] focus:ring-1 focus:ring-[#E8500A]/30"><option value="">Choose one</option>{HEARD_FROM_OPTIONS.map((option) => <option key={option} value={option}>{option}</option>)}</select></div>
         <div className="border border-white/10 p-4"><label htmlFor="promotion-code" className="block text-[#bbb] text-[11px] tracking-[0.14em] uppercase mb-2">Discount code</label><div className="flex gap-2"><input id="promotion-code" value={promotionInput} onChange={(event) => { setPromotionInput(event.target.value); setPromotionApplied(false); setPromotionPercent(0); setPromotionError(""); }} placeholder="Enter code" className="min-w-0 flex-1 bg-[#1a1a1a] border border-white/15 text-white text-base px-4 py-3 outline-none focus:border-[#E8500A] uppercase" /><button type="button" onClick={() => void applyPromotion()} className="min-h-12 border border-white/20 text-white px-4 text-xs font-bold uppercase hover:border-[#E8500A]">Apply</button></div>{promotionApplied && <p className="text-emerald-300 text-xs mt-2">{promotionPercent}% discount applied — you save £{discount.toFixed(2)}.</p>}{promotionError && <p className="text-red-300 text-xs mt-2">{promotionError}</p>}</div>
         {subtotal < FREE_SHIPPING_THRESHOLD && <p className="text-[#F5C300] text-xs">Add £{(FREE_SHIPPING_THRESHOLD - subtotal).toFixed(2)} more for free UK delivery.</p>}{postage === 0 && <p className="text-emerald-300 text-xs font-bold">✓ Free UK tracked delivery applied</p>}{error && <p className="text-red-300 text-xs border border-red-500/30 bg-red-500/10 px-4 py-3" role="alert">{error}</p>}
         <button type="submit" disabled={loading || !name || !email || !phone || !addressLine || !city || !postcode} className="w-full bg-[#E8500A] disabled:opacity-40 disabled:cursor-not-allowed text-white font-black text-sm tracking-[0.18em] uppercase py-4 hover:bg-[#c94009] transition-colors flex items-center justify-center gap-3">{loading ? <><span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />Opening secure payment…</> : <>Continue to payment · £{total.toFixed(2)} →</>}</button><p className="text-[#8a8a8a] text-[11px] text-center">Secure Stripe payment · Card details never touch our servers</p>
