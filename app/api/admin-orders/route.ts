@@ -69,7 +69,7 @@ export async function PATCH(req: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   if (!sameOrigin(req)) return NextResponse.json({ error: "Invalid request" }, { status: 403 });
-  const body = (await req.json()) as { id?: string; payment_status?: string; fulfilment_status?: string; tracking_number?: string; notes?: string; price?: number; cost_price?: number; bought_from?: string; cost_tax_year?: string; source?: string; photo_url?: string; customer_name?: string; unlink_item?: boolean };
+  const body = (await req.json()) as { id?: string; payment_status?: string; fulfilment_status?: string; tracking_number?: string; notes?: string; price?: number; cost_price?: number; bought_from?: string; cost_tax_year?: string; source?: string; photo_url?: string; customer_name?: string; unlink_item?: boolean; postage_cost?: number };
   if (!body.id) return NextResponse.json({ error: "Missing order id" }, { status: 400 });
   const allowedStatuses = new Set(["paid", "packing", "dispatched", "delivered", "returned", "refunded"]);
   const changes: Record<string, unknown> = { updated_at: new Date().toISOString() };
@@ -85,12 +85,14 @@ export async function PATCH(req: Request) {
   const supabase = getSupabaseAdmin();
   const price = body.price === undefined ? undefined : parseMoney(body.price);
   const costPrice = body.cost_price === undefined ? undefined : parseMoney(body.cost_price);
+  const postageCost = body.postage_cost === undefined ? undefined : parseMoney(body.postage_cost);
   if (body.cost_tax_year !== undefined && body.cost_tax_year !== "" && !isTaxYear(body.cost_tax_year)) {
     return NextResponse.json({ error: "Cost tax year must look like 2024-25" }, { status: 400 });
   }
-  if (price === null || costPrice === null) {
+  if (price === null || costPrice === null || postageCost === null) {
     return NextResponse.json({ error: "Prices must be numbers of 0 or more" }, { status: 400 });
   }
+  if (postageCost !== undefined) changes.postage_cost = postageCost;
   // unlink_item detaches a sale recorded against the wrong product, so that product can be sold and recorded again.
   if (body.unlink_item === true) changes.item_id = null;
   if (price !== undefined || costPrice !== undefined || body.bought_from !== undefined || body.cost_tax_year !== undefined || body.unlink_item === true) {

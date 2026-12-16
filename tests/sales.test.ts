@@ -92,7 +92,7 @@ test("taxEstimate: same or unknown year deducts cost, earlier year taxes the ful
 test("account rows add bought-from, cost year, sale year and tax estimate", () => {
   const order = { ...base, fulfilment_status: "delivered", items: [{ id: "p1", costPrice: 15, boughtFrom: "Fleek", costTaxYear: "2024-25" }] };
   const row = accountRows([order], [])[0];
-  assert.deepEqual(row.slice(11), ["Fleek", "2024-25", "2026-27", "5.40"]);
+  assert.deepEqual(row.slice(11, 15), ["Fleek", "2024-25", "2026-27", "5.40"]);
   const fallback = accountRows([{ ...order, items: [{ id: "p1", costPrice: 15 }] }], [{ id: "p1", name: "x", source: "Ben Whitley", costTaxYear: "2024-25" }])[0];
   assert.deepEqual(fallback.slice(11, 13), ["Ben Whitley", "2024-25"]);
 });
@@ -138,4 +138,15 @@ test("taxByStockAge taxes old stock on the sale price and new stock on profit", 
   const { old, recent } = taxByStockAge([sale(30, 15, "2023-24"), sale(40, 25, "2024-25"), sale(85, 50, "2026-27")] as never, []);
   assert.deepEqual(old, { items: 2, revenue: 70, tax: 14 });
   assert.deepEqual(recent, { items: 1, profit: 35, tax: 7 });
+});
+
+test("postage the shop paid is a cost: lowers profit, tax and is exported", () => {
+  const sold: SaleOrder = { ...base, id: "W1", source: "stripe", fulfilment_status: "delivered", postage_cost: 3.75 };
+  const row = accountRows([sold], [])[0];
+  assert.equal(row[7], "8.25");
+  assert.equal(row[14], "1.65");
+  assert.equal(row[15], "3.75");
+  assert.equal(taxSummary([sold], [])[0].costsDeducted, 18.75);
+  assert.equal(taxByStockAge([sold], []).recent.profit, 8.25);
+  assert.equal(accountRows([{ ...sold, postage_cost: undefined }], [])[0][15], "0.00");
 });
