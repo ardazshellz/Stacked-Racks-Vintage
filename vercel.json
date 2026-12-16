@@ -1,7 +1,41 @@
 {
   "crons": [
-    { "path": "/api/cron/daily-backup", "schedule": "0 3 * * *" },
-    { "path": "/api/cron/drop-email", "schedule": "10 18 * * *" },
-    { "path": "/api/cron/drop-email", "schedule": "10 19 * * *" }
+    {
+      "path": "/api/cron/daily-backup",
+      "schedule": "0 3 * * *"
+    },
+    {
+      "path": "/api/cron/drop-email",
+      "schedule": "10 18 * * *"
+    },
+    {
+      "path": "/api/cron/drop-email",
+      "schedule": "10 19 * * *"
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/img/:path*",
+      "destination": "https://hrtkcjpiglepsejntpnj.supabase.co/storage/v1/object/public/product-images/:path*"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/img/:path*",
+      "headers": [
+        {
+          "key": "x-vercel-enable-rewrite-caching",
+          "value": "1"
+        },
+        {
+          "key": "CDN-Cache-Control",
+          "value": "max-age=31536000"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    }
   ]
 }

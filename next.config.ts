@@ -3,8 +3,9 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   images: {
     // The Hobby plan's image-optimisation quota ran out (Nov 2026): new photos returned 402 and showed as broken.
-    // Serve the Supabase photos directly instead; uploads are already resized to 1800x2400 JPEG by /api/admin/upload.
-    unoptimized: true,
+    // A custom loader skips Vercel's optimiser and points product photos at the CDN-cached /img/ path (lib/image-cdn.ts).
+    loader: "custom",
+    loaderFile: "./lib/image-cdn.ts",
     remotePatterns: [
       {
         protocol: "https",

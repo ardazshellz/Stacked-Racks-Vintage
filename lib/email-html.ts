@@ -1,4 +1,5 @@
 import { productGenderLabel, websiteProductTitle, type Product } from "./products.ts";
+import { cdnImageUrl } from "./image-cdn.ts";
 
 const site = "https://stackedracksvintage.co.uk";
 const dark = "#0A0A0A";
@@ -104,7 +105,7 @@ function itemCards(items: DropEmailItem[]) {
   for (let index = 0; index < validItems.length; index += 2) {
     const cards = validItems.slice(index, index + 2).map((item) => {
       const title = websiteProductTitle(item.name);
-      const image = safeHttpsUrl(item.imageUrls?.[0]);
+      const image = safeHttpsUrl(item.imageUrls?.[0] ? cdnImageUrl(item.imageUrls[0], site) : undefined);
       const imageHtml = image
         ? `<img src="${escapeHtml(image)}" alt="${escapeHtml(title)}" width="260" style="display:block;width:100%;height:auto;border:0">`
         : "";
