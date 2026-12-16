@@ -13,6 +13,8 @@ export interface SaleOrder {
   payment_status: string;
   fulfilment_status?: string;
   date_of_sale: string;
+  // Royal Mail (or other) postage the shop paid to send this order: an expense, not the postage the buyer paid.
+  postage_cost?: number | string;
   items?: Array<{ id?: string; name?: string; brand?: string; price?: number | string; costPrice?: number | string; boughtFrom?: string; costTaxYear?: string }>;
 }
 
@@ -24,7 +26,7 @@ export interface CostProduct {
   costTaxYear?: string;
 }
 
-export const ACCOUNT_HEADERS = ["Date", "Order ID", "Item", "Brand", "Sales Channel", "Sale Price", "Item Purchase Cost", "Gross Profit Before Fees", "Postage", "Total", "Customer Name", "Bought From", "Cost Tax Year", "Sale Tax Year", "Tax Estimate (20%)"];
+export const ACCOUNT_HEADERS = ["Date", "Order ID", "Item", "Brand", "Sales Channel", "Sale Price", "Item Purchase Cost", "Gross Profit Before Fees", "Postage", "Total", "Customer Name", "Bought From", "Cost Tax Year", "Sale Tax Year", "Tax Estimate (20%)", "Postage Paid By Shop"];
 
 // A paid sale is "to confirm" until it is marked delivered; only then does it count in the accounts.
 export function saleStage(order: { payment_status: string; fulfilment_status?: string }): SaleStage {
@@ -108,9 +110,15 @@ function orderLines(order: SaleOrder, products: CostProduct[]): SaleLine[] {
   });
 }
 
+export function orderPostageCost(order: { postage_cost?: number | string }) {
+  return Number(order.postage_cost || 0);
+}
+
+// Postage the shop paid is a same-year expense, so it comes off the taxed amount on every order.
 export function orderTax(order: SaleOrder, products: CostProduct[]) {
   const saleYear = taxYear(order.date_of_sale);
-  return round2(orderLines(order, products).reduce((sum, line) => sum + taxEstimate(line.price, line.cost, saleYear, line.costYear), 0));
+  const lines = orderLines(order, products).reduce((sum, line) => sum + taxEstimate(line.price, line.cost, saleYear, line.costYear), 0);
+  return round2(lines - 0.2 * orderPostageCost(order));
 }
 
 // Splits the 20% estimate by when the stock was bought: old stock (cost already claimed on an earlier return)
@@ -120,6 +128,11 @@ export function taxByStockAge(orders: SaleOrder[], products: CostProduct[]) {
   const recent = { items: 0, profit: 0, tax: 0 };
   for (const order of orders) {
     const saleYear = taxYear(order.date_of_sale);
+    const postageCost = orderPostageCost(order);
+    if (postageCost) {
+      recent.profit = round2(recent.profit - postageCost);
+      recent.tax = round2(recent.tax - 0.2 * postageCost);
+    }
     for (const line of orderLines(order, products)) {
       const tax = taxEstimate(line.price, line.cost, saleYear, line.costYear);
       if (costAlreadyDeducted(line.costYear, saleYear)) {
@@ -150,6 +163,7 @@ export function taxSummary(orders: SaleOrder[], products: CostProduct[]) {
     sale.sales += 1;
     sale.revenue = round2(sale.revenue + Number(order.price));
     sale.tax = round2(sale.tax + orderTax(order, products));
+    sale.costsDeducted = round2(sale.costsDeducted + orderPostageCost(order));
     for (const line of orderLines(order, products)) {
       if (costAlreadyDeducted(line.costYear, saleYear)) row(line.costYear).costsToClaim = round2(row(line.costYear).costsToClaim + line.cost);
       else sale.costsDeducted = round2(sale.costsDeducted + line.cost);
@@ -187,6 +201,7 @@ export function accountRows(orders: SaleOrder[], products: CostProduct[], from =
     .map((order) => {
       const price = Number(order.price);
       const cost = orderPurchaseCost(order, products);
+      const postageCost = orderPostageCost(order);
       const saleYear = taxYear(order.date_of_sale);
       return [
         new Date(order.date_of_sale).toLocaleDateString("en-GB"),
@@ -196,7 +211,7 @@ export function accountRows(orders: SaleOrder[], products: CostProduct[], from =
         salesChannel(order.source),
         price.toFixed(2),
         cost.toFixed(2),
-        (price - cost).toFixed(2),
+        (price - cost - postageCost).toFixed(2),
         Number(order.postage).toFixed(2),
         Number(order.total).toFixed(2),
         order.customer_name,
@@ -204,6 +219,7 @@ export function accountRows(orders: SaleOrder[], products: CostProduct[], from =
         orderCostYearLabel(order, products),
         saleYear,
         orderTax(order, products).toFixed(2),
+        postageCost.toFixed(2),
       ];
     });
 }
