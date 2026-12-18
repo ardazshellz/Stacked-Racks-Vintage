@@ -1,3 +1,7 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+
 // 15 real 5-star Vinted reviews of the shop (picked Dec 2026, verbatim). Newest and strongest first.
 export const REVIEWS = [
   { name: "decroo2410", date: "Dec 2026", text: "Such a gorgeous jumper and looks brand new Very happy 😃 Great seller thank you" },
@@ -31,13 +35,77 @@ export function ReviewCard({ review }: { review: (typeof REVIEWS)[number] }) {
   );
 }
 
-/** One slow rail of reviews moving left to right; hover, tap or keyboard focus pauses it. */
-export function ReviewRail({ reverse = true, speed = "" }: { reverse?: boolean; speed?: string }) {
+/**
+ * Reviews drift right to left on their own. Hover, focus, touch, a trackpad swipe or the arrows
+ * take over: the rail stops, people scroll it themselves, and it carries on 4 seconds after they let go.
+ */
+export function ReviewRail() {
+  const ref = useRef<HTMLDivElement>(null);
+  const held = useRef(false);   // pointer over it or focus inside
+  const manual = useRef(false); // true until 4 seconds after a manual scroll
+  const timer = useRef(0);
+  const pos = useRef(0);        // exact position; scrollLeft alone rounds away slow steps
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let last = performance.now(), frame = 0;
+    const tick = (now: number) => {
+      const half = el.scrollWidth / 2;
+      if (held.current || manual.current) pos.current = el.scrollLeft;
+      else {
+        pos.current += (now - last) * 0.035; // about 35px a second
+        if (pos.current >= half) pos.current -= half;
+        el.scrollLeft = pos.current;
+      }
+      last = now;
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, []);
+
+  const pause = () => {
+    manual.current = true;
+    clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => { manual.current = false; }, 4000);
+  };
+  // Endless both ways: jump by one copy's width at either end.
+  const wrap = () => {
+    const el = ref.current; if (!el) return;
+    const half = el.scrollWidth / 2;
+    if (el.scrollLeft >= half) el.scrollLeft -= half;
+    else if (el.scrollLeft <= 0 && (held.current || manual.current)) el.scrollLeft += half;
+  };
+  const step = (dir: 1 | -1) => { pause(); ref.current?.scrollBy({ left: dir * 340, behavior: "smooth" }); };
+
   return (
-    <div className="review-rail overflow-hidden" role="region" aria-label="Customer reviews" tabIndex={0}>
-      <div className={`animate-review-rail flex w-max ${reverse ? "review-rail-reverse" : ""}`} style={speed ? { animationDuration: speed } : undefined}>
+    <div className="relative">
+      <div
+        ref={ref}
+        role="region"
+        aria-label="Customer reviews. Scroll sideways to read more."
+        tabIndex={0}
+        onScroll={wrap}
+        onWheel={pause}
+        onTouchStart={pause}
+        onTouchEnd={pause}
+        onPointerEnter={(e) => { if (e.pointerType === "mouse") held.current = true; }}
+        onPointerLeave={() => { held.current = false; }}
+        onFocus={() => { held.current = true; }}
+        onBlur={() => { held.current = false; }}
+        className="scrollbar-none flex overflow-x-auto"
+      >
         {REVIEWS.map((review) => <ReviewCard key={review.name} review={review} />)}
         <div aria-hidden="true" className="contents">{REVIEWS.map((review) => <ReviewCard key={`copy-${review.name}`} review={review} />)}</div>
+      </div>
+      <div className="mt-5 flex justify-center gap-3">
+        {([-1, 1] as const).map((dir) => (
+          <button key={dir} type="button" onClick={() => step(dir)} aria-label={dir < 0 ? "Previous reviews" : "Next reviews"}
+            className="flex h-11 w-11 items-center justify-center border border-white/15 text-white transition-colors hover:border-[#E8500A] hover:text-[#E8500A]">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="h-4 w-4"><path strokeLinecap="round" strokeLinejoin="round" d={dir < 0 ? "M15 19l-7-7 7-7" : "M9 5l7 7-7 7"} /></svg>
+          </button>
+        ))}
       </div>
     </div>
   );
@@ -51,7 +119,7 @@ export default function CustomerReviews() {
         <h2 id="customer-reviews-heading" className="text-center text-2xl font-black tracking-wider text-white sm:text-3xl" style={{ fontFamily: "var(--font-playfair-display), serif" }}>
           What our customers say
         </h2>
-        <p className="mt-3 text-center text-xs tracking-wide text-[#8a8a8a] sm:text-sm">Real buyer reviews. Hover or tap to pause.</p>
+        <p className="mt-3 text-center text-xs tracking-wide text-[#8a8a8a] sm:text-sm">Real buyer reviews. Swipe, scroll or use the arrows to read more.</p>
       </div>
       <div className="mt-8"><ReviewRail /></div>
       <div className="mt-6 px-4 text-center sm:px-6 lg:px-8">

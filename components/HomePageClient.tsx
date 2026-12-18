@@ -417,8 +417,8 @@ export default function HomePageClient({ initialProducts }: { initialProducts: P
 
       <Hero />
       <MarqueeBanner />
-      <CustomerReviews />
       <OnTheRail products={products} onSelect={setSelectedProduct} />
+      <CustomerReviews />
       <SectionBoxes />
 
       {/* ── Browse section ── */}
