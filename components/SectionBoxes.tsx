@@ -1,8 +1,8 @@
 export const SECTIONS = [
-  { id: "new-in",  label: "New In",  sub: "Added in the last 14 days", href: "/shop?new=true",     image: "/section-new-in.jpg"  },
-  { id: "mens",    label: "Men's",   sub: "All menswear",       href: "/shop?gender=Mens",  image: "/section-mens.jpg"    },
-  { id: "womens",  label: "Women's", sub: "All womenswear",     href: "/shop?gender=Womens",image: "/section-womens.jpg"  },
-  { id: "marquee", label: "Marquee", sub: "Featured standout pieces", href: "/shop?rare=true",image: "/section-marquee.jpg" },
+  { id: "new-in",  label: "New In",  sub: "Added in the last 14 days", href: "/shop?new=true",     image: "/section-new-in.jpg",  focus: "center 12%" },
+  { id: "mens",    label: "Men's",   sub: "All menswear",       href: "/shop?gender=Mens",  image: "/section-mens.jpg",    focus: "center 0%" },
+  { id: "womens",  label: "Women's", sub: "All womenswear",     href: "/shop?gender=Womens",image: "/section-womens.jpg",  focus: "center 0%" },
+  { id: "marquee", label: "Marquee", sub: "Featured standout pieces", href: "/shop?rare=true",image: "/section-marquee.jpg", focus: "center 30%" },
 ] as const;
 
 export default function SectionBoxes() {
