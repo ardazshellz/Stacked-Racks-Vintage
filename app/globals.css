@@ -87,6 +87,21 @@ body {
   .animate-info-ticker { animation-duration: 40s; }
 }
 
+/* Reviews rail: slow enough to read (about 40px a second). */
+.animate-review-rail {
+  animation: marquee-scroll 150s linear infinite;
+  will-change: transform;
+  backface-visibility: hidden;
+}
+.review-rail-reverse { animation-direction: reverse; }
+.review-rail:hover .animate-review-rail,
+.review-rail:focus-within .animate-review-rail { animation-play-state: paused; }
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-review-rail { animation: none !important; }
+  .review-rail { overflow-x: auto; }
+}
+
 @keyframes fade-in-up {
   from {
     opacity: 0;
