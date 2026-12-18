@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, Suspense, useEffect } from "react";
-import { useSearchParams, useRouter } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { GENDERS, Product, type ProductGender, SIZES, FITS, CATEGORIES, displayGender, getBrandsInStock, isNew, productMatchesGender, productMatchesSize } from "@/lib/products";
 import { useProducts } from "@/hooks/useProducts";
 import Navbar from "@/components/Navbar";
@@ -10,6 +10,8 @@ import ProductCard from "@/components/ProductCard";
 import ProductModal from "@/components/ProductModal";
 import Footer from "@/components/Footer";
 import CustomerReviews from "@/components/CustomerReviews";
+import { SECTIONS } from "@/components/SectionBoxes";
+import SortButtons, { type SortBy } from "@/components/SortButtons";
 
 // ─── Sidebar ──────────────────────────────────────────────────────────────────
 
@@ -31,6 +33,8 @@ interface SidebarProps {
   onToggleFit: (f: string) => void;
   onClear: () => void;
   resultCount: number;
+  sortBy: SortBy;
+  onSort: (v: SortBy) => void;
 }
 
 function ChipRow({
@@ -79,7 +83,7 @@ function Sidebar(props: SidebarProps) {
   const {
     selectedGender, selectedSizes, selectedBrands, selectedCategories, selectedFits,
     allBrands, availableSizes, availableCategories, availableFits, availableGenders,
-    onGender, onToggleSize, onToggleBrand, onToggleCategory, onToggleFit,
+    onGender, onToggleSize, onToggleBrand, onToggleCategory, onToggleFit, sortBy, onSort,
     onClear, resultCount,
   } = props;
 
@@ -111,15 +115,23 @@ function Sidebar(props: SidebarProps) {
           )}
         </div>
 
+        {/* Sort */}
+        <div className="mb-7">
+          <p className="text-[10px] font-black text-[#E8500A] uppercase tracking-[0.25em] mb-3">Sort by</p>
+          <SortButtons value={sortBy} onChange={onSort} />
+        </div>
+
+        <div className="border-t border-white/5 mb-7" />
+
         {/* Gender toggle */}
         <div className="mb-7">
           <p className="text-[10px] font-black text-[#E8500A] uppercase tracking-[0.25em] mb-3">Gender</p>
-          <div className="flex gap-2">
+          <div className="grid grid-cols-2 gap-2">
             {(["All", ...availableGenders] as const).map((g) => (
               <button
                 key={g}
                 onClick={() => onGender(g)}
-                className={`flex-1 text-xs font-bold tracking-wider uppercase py-1.5 border transition-all ${
+                className={`text-xs font-bold tracking-wider uppercase py-1.5 border transition-all ${
                   selectedGender === g
                     ? "bg-[#E8500A] border-[#E8500A] text-white"
                     : "border-white/15 text-[#aaa] hover:border-white/40 hover:text-white"
@@ -195,7 +207,6 @@ function MobileFilterDrawer({
 
 function ShopContent({ initialProducts }: { initialProducts: Product[] }) {
   const searchParams = useSearchParams();
-  const router = useRouter();
 
   // Read URL params for initial state
   const paramGender = searchParams.get("gender") as ProductGender | null;
@@ -230,8 +241,12 @@ function ShopContent({ initialProducts }: { initialProducts: Product[] }) {
     paramCategory ? [paramCategory] : []
   );
   const [selectedFits, setSelectedFits] = useState<string[]>([]);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [sortBy, setSortBy] = useState<"newest" | "price-low" | "price-high">("newest");
+  const paramQ = searchParams.get("q") ?? "";
+  const [searchQuery, setSearchQuery] = useState(paramQ);
+  // The phone search in the top bar sends its words here as ?q=.
+  // eslint-disable-next-line react-hooks/set-state-in-effect
+  useEffect(() => { setSearchQuery(paramQ); }, [paramQ]);
+  const [sortBy, setSortBy] = useState<SortBy>("newest");
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [newOnly] = useState(paramNew);
@@ -291,6 +306,8 @@ function ShopContent({ initialProducts }: { initialProducts: Product[] }) {
     onToggleBrand: (b) => setSelectedBrands((prev) => tog(prev, b)),
     onToggleCategory: (c) => setSelectedCategories((prev) => tog(prev, c)),
     onToggleFit: (f) => setSelectedFits((prev) => tog(prev, f)),
+    sortBy,
+    onSort: setSortBy,
     onClear: () => {
       setSelectedGender("All");
       setSelectedSizes([]);
@@ -317,80 +334,73 @@ function ShopContent({ initialProducts }: { initialProducts: Product[] }) {
     ...selectedFits.map((f) => `Fit: ${f}`),
   ];
 
+  const section = newOnly ? SECTIONS[0] : rareOnly ? SECTIONS[3] : selectedGender === "Mens" ? SECTIONS[1] : selectedGender === "Womens" ? SECTIONS[2] : null;
+  const countText = `${filtered.length} item${filtered.length !== 1 ? "s" : ""}${hasFilters ? " · filtered" : ""}`;
+
   return (
     <div className="min-h-screen bg-[#0a0a0a]">
       <Navbar products={products} />
 
-      {/* Page header */}
-      <div className="border-b border-white/8 mt-[92px]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-          <div className="flex items-end justify-between gap-4 flex-wrap">
-            <div>
-              <button
-                onClick={() => router.push("/")}
-                className="text-[#8a8a8a] text-xs tracking-widest uppercase hover:text-[#aaa] transition-colors mb-3 flex items-center gap-1.5"
-              >
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="w-3 h-3">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M19 12H5M12 19l-7-7 7-7" />
-                </svg>
-                Back
-              </button>
-              <h1
-                className="text-white text-2xl sm:text-3xl font-black tracking-wider"
-                style={{ fontFamily: "var(--font-playfair-display), serif" }}
-              >
-                {newOnly ? (
-                  <><span className="text-[#F5C300]">New In</span> — Last 14 Days</>
-                ) : rareOnly ? (
-                  <><span className="text-[#E8500A]">Marquee</span> Pieces</>
-                ) : selectedGender !== "All" ? (
-                  <><span className="text-[#E8500A]">{displayGender(selectedGender)}</span> Items</>
-                ) : (
-                  <><span className="text-[#E8500A]">Browse</span> All Items</>
-                )}
-              </h1>
-              <p className="text-[#8a8a8a] text-xs mt-1 tracking-wide">
-                {filtered.length} item{filtered.length !== 1 ? "s" : ""}
-                {hasFilters && " · filtered"}
-              </p>
-            </div>
-
-            {/* Mobile filter toggle */}
-            <button
-              onClick={() => setDrawerOpen(true)}
-              className="lg:hidden flex items-center gap-2 border border-white/20 text-white text-xs font-bold tracking-widest uppercase px-4 py-2.5 hover:border-[#E8500A] hover:text-[#E8500A] transition-colors"
-            >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="w-4 h-4">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M3 4h18M7 12h10M11 20h2" />
-              </svg>
-              Filters
-              {hasFilters && (
-                <span className="bg-[#E8500A] text-white text-[9px] w-4 h-4 flex items-center justify-center rounded-full font-black ml-0.5">
-                  {activeChips.length}
-                </span>
-              )}
-            </button>
+      {/* Page header: section photo (like the homepage box), then section tabs with search beside them. */}
+      {section && (
+        <div className="relative mt-[92px] h-[230px] bg-[#111] bg-cover bg-[center_25%] sm:h-[300px]" style={{ backgroundImage: `url(${section.image})` }}>
+          <div className="absolute inset-0 bg-gradient-to-r from-black/90 via-black/55 to-black/10" />
+          <div className="relative mx-auto flex h-full max-w-7xl flex-col justify-end px-4 pb-8 sm:px-6 lg:px-8">
+            <h1 className="font-display text-6xl font-extrabold uppercase leading-[0.85] text-white sm:text-8xl">{section.label}</h1>
+            <p className="mt-3 font-plexmono text-[11px] uppercase tracking-[0.1em] text-[#F5C300] sm:text-xs">{section.sub} · {countText}</p>
           </div>
-
-          <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 mt-5 max-w-2xl">
-            <label className="relative" htmlFor="shop-search">
-              <span className="sr-only">Search products</span>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#8a8a8a] pointer-events-none"><path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-5.2-5.2m0 0A7.5 7.5 0 105.2 5.2a7.5 7.5 0 0010.6 10.6z" /></svg>
-              <input id="shop-search" type="search" value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} placeholder="Search name, brand, size…" className="w-full bg-[#151515] border border-white/20 text-white text-sm pl-10 pr-3 py-3 outline-none focus:border-[#E8500A] placeholder:text-white/40" />
-            </label>
-            <label htmlFor="shop-sort">
-              <span className="sr-only">Sort products</span>
-              <select id="shop-sort" value={sortBy} onChange={(event) => setSortBy(event.target.value as typeof sortBy)} className="h-full bg-[#151515] border border-white/20 text-white text-xs uppercase tracking-wider px-3 outline-none focus:border-[#E8500A]">
-                <option value="newest">Newest</option>
-                <option value="price-low">Price: low</option>
-                <option value="price-high">Price: high</option>
-              </select>
-            </label>
+        </div>
+      )}
+      <div className={`border-b border-white/8 ${section ? "" : "mt-[92px]"}`}>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+          {!section && (
+            <div className="mb-5">
+              <h1 className="font-display text-5xl font-extrabold uppercase leading-[0.85] text-white sm:text-6xl">All items</h1>
+              <p className="mt-2 font-plexmono text-[11px] uppercase tracking-[0.1em] text-[#F5C300]">{countText}</p>
+            </div>
+          )}
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between lg:gap-6">
+            <nav aria-label="Shop sections" className="scrollbar-none -mx-1 flex max-w-full shrink-0 gap-2 overflow-x-auto px-1">
+              {[{ id: "all", label: "All", href: "/shop" }, ...SECTIONS].map((s) => (
+                <a key={s.id} href={s.href} aria-current={(section?.id ?? "all") === s.id ? "page" : undefined}
+                  className={`shrink-0 border px-3 py-2 font-display text-base font-extrabold uppercase leading-none tracking-wide transition-colors sm:px-4 sm:py-2.5 sm:text-lg ${(section?.id ?? "all") === s.id ? "border-[#E8500A] bg-[#E8500A] text-white" : "border-white/15 text-[#bbb] hover:border-[#E8500A] hover:text-white"}`}>
+                  {s.label}
+                </a>
+              ))}
+            </nav>
+            <div className="flex flex-wrap gap-2 lg:w-1/2 lg:flex-nowrap">
+              <label className="relative hidden min-w-0 lg:block lg:flex-1" htmlFor="shop-search">
+                <span className="sr-only">Search products</span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#8a8a8a] pointer-events-none"><path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-5.2-5.2m0 0A7.5 7.5 0 105.2 5.2a7.5 7.5 0 0010.6 10.6z" /></svg>
+                <input id="shop-search" type="search" value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} placeholder="Search name, brand, size…" className="w-full bg-[#151515] border border-white/20 text-white text-sm pl-10 pr-3 py-3 outline-none focus:border-[#E8500A] placeholder:text-white/40" />
+              </label>
+              {/* Mobile filter toggle */}
+              <button
+                onClick={() => setDrawerOpen(true)}
+                className="lg:hidden flex items-center gap-2 border border-white/20 text-white text-xs font-bold tracking-widest uppercase px-4 py-2.5 hover:border-[#E8500A] hover:text-[#E8500A] transition-colors"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="w-4 h-4">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M3 4h18M7 12h10M11 20h2" />
+                </svg>
+                Filter &amp; sort
+                {hasFilters && (
+                  <span className="bg-[#E8500A] text-white text-[9px] w-4 h-4 flex items-center justify-center rounded-full font-black ml-0.5">
+                    {activeChips.length}
+                  </span>
+                )}
+              </button>
+            </div>
           </div>
 
           {/* Active filter chips */}
-          {activeChips.length > 0 && (
+          {(activeChips.length > 0 || searchQuery) && (
             <div className="flex flex-wrap gap-2 mt-4">
+              {searchQuery && (
+                <span className="inline-flex items-center gap-1.5 border border-[#E8500A]/40 bg-[#E8500A]/15 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[#E8500A] lg:hidden">
+                  Search: {searchQuery}
+                  <button onClick={() => setSearchQuery("")} className="ml-0.5 opacity-60 transition-opacity hover:opacity-100" aria-label="Clear search">✕</button>
+                </span>
+              )}
               {activeChips.map((chip) => (
                 <span
                   key={chip}

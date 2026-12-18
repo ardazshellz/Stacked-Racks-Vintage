@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useState, useRef, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { getBrandsInStock, type Product } from "@/lib/products";
 import { useProducts } from "@/hooks/useProducts";
@@ -127,6 +128,19 @@ export default function Navbar({ products: suppliedProducts }: { products?: Prod
   const navItems = buildNavItems(inStockBrands);
 
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const router = useRouter();
+
+  // Phone search: sends the words to the shop (keeping the section you are in) as ?q=.
+  const submitSearch = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const term = String(new FormData(e.currentTarget).get("q") ?? "").trim();
+    const params = new URLSearchParams(window.location.pathname === "/shop" ? window.location.search : "");
+    params.delete("item");
+    if (term) params.set("q", term); else params.delete("q");
+    setSearchOpen(false);
+    router.push(`/shop${params.size ? `?${params}` : ""}`);
+  };
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
   const [mobileExpanded, setMobileExpanded] = useState<string | null>(null);
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -215,6 +229,15 @@ export default function Navbar({ products: suppliedProducts }: { products?: Prod
 
           {/* ── Social links + Contact + hamburger ── */}
           <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
+            <button
+              type="button"
+              onClick={() => { setSearchOpen(!searchOpen); setMobileOpen(false); }}
+              aria-label="Search"
+              aria-expanded={searchOpen}
+              className="lg:hidden flex h-9 w-9 items-center justify-center text-white transition-colors hover:text-[#E8500A]"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="h-5 w-5"><path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-5.2-5.2m0 0A7.5 7.5 0 105.2 5.2a7.5 7.5 0 0010.6 10.6z" /></svg>
+            </button>
             <CartLink />
             {/* Instagram */}
             <a
@@ -253,7 +276,7 @@ export default function Navbar({ products: suppliedProducts }: { products?: Prod
             {/* Hamburger */}
             <button
               className="lg:hidden shrink-0 text-white p-1.5 flex flex-col justify-center items-center w-9 h-9"
-              onClick={() => setMobileOpen(!mobileOpen)}
+              onClick={() => { setMobileOpen(!mobileOpen); setSearchOpen(false); }}
               aria-label="Toggle menu"
               aria-expanded={mobileOpen}
             >
@@ -264,6 +287,15 @@ export default function Navbar({ products: suppliedProducts }: { products?: Prod
           </div>
         </div>
       </div>
+
+      {searchOpen && (
+        <form role="search" onSubmit={submitSearch} className="lg:hidden flex gap-2 border-t border-white/10 bg-[#111] px-3 py-3">
+          <label htmlFor="nav-search" className="sr-only">Search products</label>
+          <input id="nav-search" name="q" type="search" autoFocus placeholder="Search name, brand, size…"
+            className="min-w-0 flex-1 border border-white/20 bg-[#151515] px-3 py-2.5 text-base text-white outline-none placeholder:text-white/40 focus:border-[#E8500A]" />
+          <button type="submit" className="bg-[#E8500A] px-4 text-xs font-bold uppercase tracking-widest text-white transition-colors hover:bg-[#F5C300] hover:text-[#0a0a0a]">Search</button>
+        </form>
+      )}
 
       {/* ── Mobile menu ── */}
       <div className={`lg:hidden bg-[#111] border-t border-white/10 overflow-y-auto transition-all duration-300 ${mobileOpen ? "max-h-[calc(100vh-92px)] opacity-100" : "max-h-0 opacity-0"}`}>
