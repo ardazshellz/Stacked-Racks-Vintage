@@ -1,90 +1,63 @@
-const REVIEWS = [
-  {
-    name: "olliesfashions",
-    text: "Absolutely unbelievable seller! Genuinely one of the nicest guys I’ve ever dealt with on Vinted. The polo is absolutely PERFECT, such a beautiful, genuine item and even better than I expected. Amazing communication, amazing service, amazing guy. An absolute legend and genuinely a credit to Vinted. Couldn’t recommend him enough — 100% buying from him again!",
-  },
-  {
-    name: "georgielawrence",
-    text: "Amazing, item just as described and fast delivery! Would definitely buy from here again!",
-  },
-  {
-    name: "liamchatburn",
-    text: "Really happy, delivered on time if not quicker and jacket was as advertised. Would buy from you again nice one!",
-  },
-  {
-    name: "abi.a3693",
-    text: "Great seller and quick delivery thanks 🤩",
-  },
-  {
-    name: "bm_in_uk_off",
-    text: "Perfect Transaction, serious seller 👌🏻",
-  },
-  {
-    name: "bizzielizziewizzie",
-    text: "Great jacket. Prompt posting. Thanks",
-  },
-  {
-    name: "Verified buyer",
-    text: "They responded to queries about the item really promptly, helping me decide if it was the right piece for me. When the jacket arrived it was as described.",
-  },
+// 15 real 5-star Vinted reviews of the shop (picked Dec 2026, verbatim). Newest and strongest first.
+export const REVIEWS = [
+  { name: "decroo2410", date: "Dec 2026", text: "Such a gorgeous jumper and looks brand new Very happy 😃 Great seller thank you" },
+  { name: "1185davidg", date: "Dec 2026", text: "Top-notch excellent seller highly recommended" },
+  { name: "danitrip", date: "Oct 2026", text: "Amazing jacket. Listed as very good. The jacket was immaculate. Great delivery and communication with the seller. Very happy with my purchase" },
+  { name: "buyer0095", date: "Nov 2026", text: "Good quality item, it’s basically brand new!" },
+  { name: "olliesfashions", date: "Sep 2026", text: "Absolutely unbelievable seller! Genuinely one of the nicest guys I’ve ever dealt with on Vinted. The polo is absolutely PERFECT, such a beautiful, genuine item and even better than I expected. Amazing communication, amazing service, amazing guy. An absolute legend and genuinely a credit to Vinted. Couldn’t recommend him enough — 100% buying from him again!" },
+  { name: "garfm9", date: "Nov 2026", text: "Great seller, brilliant quality item, fast delivery" },
+  { name: "aechclio", date: "Nov 2026", text: "Love this jacket. Packaged safe and secure. Swift postage and delivery. Thanks a lot dude." },
+  { name: "jmccau2", date: "Nov 2026", text: "Great seller. Item is brilliant and in condition as listed. Highly recommend" },
+  { name: "lilnim", date: "Nov 2026", text: "obsessed!!!! thanks so much. it looks amazing x" },
+  { name: "adp2009", date: "Nov 2026", text: "coat in amazing condition and came quick" },
+  { name: "haroldvintage30", date: "Nov 2026", text: "Jacket is perfect and fast postage. Thank you 🤩" },
+  { name: "retrokid1994", date: "Nov 2026", text: "Top top! Quick delivery, great help! Lovely product!" },
+  { name: "fld72", date: "Feb 2025", text: "fast delivery, great seller. product was excellent, looked good in photos but better in person. very happy!" },
+  { name: "connor1991x", date: "Feb 2025", text: "Great communication excellent seller fantastic item buy with complete confidence!!" },
+  { name: "yell0wsubm4rine", date: "Jan 2025", text: "lovely seller, speedy shipping and the items were gorgeous and exactly as described! will definitely be back for more in future ! :)" }
 ] as const;
 
 const VINTED_FEEDBACK_URL = "https://www.vinted.co.uk/member/59714764?tab=feedback";
 
+export function ReviewCard({ review }: { review: (typeof REVIEWS)[number] }) {
+  return (
+    <article className={`mr-4 flex flex-none flex-col border border-white/10 bg-[#111] p-5 ${review.text.length > 160 ? "w-[340px] sm:w-[440px]" : "w-[280px] sm:w-[320px]"}`}>
+      <div className="text-sm tracking-[0.12em] text-[#F5C300]" aria-label="5 out of 5 stars">★★★★★</div>
+      <blockquote className="mt-3 flex-1 whitespace-normal text-sm leading-6 text-[#d0d0d0]">&ldquo;{review.text}&rdquo;</blockquote>
+      <p className="mt-4 flex justify-between gap-3 border-t border-white/8 pt-3 text-xs font-black tracking-[0.08em] text-white">
+        <span>{review.name}</span><span className="font-normal text-[#777]">Vinted · {review.date}</span>
+      </p>
+    </article>
+  );
+}
+
+/** One slow rail of reviews moving left to right; hover, tap or keyboard focus pauses it. */
+export function ReviewRail({ reverse = true, speed = "" }: { reverse?: boolean; speed?: string }) {
+  return (
+    <div className="review-rail overflow-hidden" role="region" aria-label="Customer reviews" tabIndex={0}>
+      <div className={`animate-review-rail flex w-max ${reverse ? "review-rail-reverse" : ""}`} style={speed ? { animationDuration: speed } : undefined}>
+        {REVIEWS.map((review) => <ReviewCard key={review.name} review={review} />)}
+        <div aria-hidden="true" className="contents">{REVIEWS.map((review) => <ReviewCard key={`copy-${review.name}`} review={review} />)}</div>
+      </div>
+    </div>
+  );
+}
+
 export default function CustomerReviews() {
   return (
     <section aria-labelledby="customer-reviews-heading" className="border-t border-white/5 bg-[#080808] py-12 sm:py-16">
-      <div className="mx-auto max-w-7xl">
-        <div className="px-4 sm:px-6 lg:px-8">
-          <p className="mb-3 text-center text-[10px] font-black uppercase tracking-[0.3em] text-[#E8500A]">
-            Vinted Feedback · Rated 4.8
-          </p>
-          <h2
-            id="customer-reviews-heading"
-            className="text-center text-2xl font-black tracking-wider text-white sm:text-3xl"
-            style={{ fontFamily: "var(--font-playfair-display), serif" }}
-          >
-            What our customers say
-          </h2>
-          <p className="mt-3 text-center text-xs tracking-wide text-[#8a8a8a] sm:text-sm">
-            Swipe to read more verified buyer feedback
-          </p>
-        </div>
-
-        <div
-          className="scrollbar-none mt-8 flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain px-4 pb-3 sm:gap-4 sm:px-6 lg:px-8"
-          aria-label="Customer reviews"
-          role="region"
-          tabIndex={0}
-        >
-          {REVIEWS.map((review) => (
-            <article
-              key={review.name}
-              className="min-h-52 flex-none basis-[86%] snap-start border border-white/10 bg-[#111] p-5 sm:basis-[calc(50%_-_0.5rem)] sm:p-6 lg:basis-[calc(33.333%_-_0.75rem)]"
-            >
-              <div className="text-base tracking-[0.12em] text-[#F5C300]" aria-label="5 out of 5 stars">
-                ★★★★★
-              </div>
-              <blockquote className="mt-5 text-sm leading-7 text-[#d0d0d0]">
-                &ldquo;{review.text}&rdquo;
-              </blockquote>
-              <p className="mt-5 border-t border-white/8 pt-4 text-xs font-black tracking-[0.08em] text-white">
-                {review.name}
-              </p>
-            </article>
-          ))}
-        </div>
-
-        <div className="mt-5 px-4 text-center sm:px-6 lg:px-8">
-          <a
-            href={VINTED_FEEDBACK_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex min-h-12 items-center justify-center border border-[#F5C300]/50 px-5 py-3 text-center text-[11px] font-black uppercase tracking-[0.15em] text-[#F5C300] transition-colors hover:bg-[#F5C300]/10"
-          >
-            See all 2,500+ reviews on Vinted
-          </a>
-        </div>
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <p className="mb-3 text-center text-[10px] font-black uppercase tracking-[0.3em] text-[#E8500A]">Vinted Feedback · Rated 4.8</p>
+        <h2 id="customer-reviews-heading" className="text-center text-2xl font-black tracking-wider text-white sm:text-3xl" style={{ fontFamily: "var(--font-playfair-display), serif" }}>
+          What our customers say
+        </h2>
+        <p className="mt-3 text-center text-xs tracking-wide text-[#8a8a8a] sm:text-sm">Real buyer reviews. Hover or tap to pause.</p>
+      </div>
+      <div className="mt-8"><ReviewRail /></div>
+      <div className="mt-6 px-4 text-center sm:px-6 lg:px-8">
+        <a href={VINTED_FEEDBACK_URL} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 items-center justify-center border border-[#F5C300]/50 px-5 py-3 text-center text-[11px] font-black uppercase tracking-[0.15em] text-[#F5C300] transition-colors hover:bg-[#F5C300]/10">
+          See all 2,500+ reviews on Vinted
+        </a>
       </div>
     </section>
   );
