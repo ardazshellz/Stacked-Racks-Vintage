@@ -343,7 +343,7 @@ function ShopContent({ initialProducts }: { initialProducts: Product[] }) {
 
       {/* Page header: section photo (like the homepage box), then section tabs with search beside them. */}
       {section && (
-        <div className="relative mt-[92px] h-[230px] bg-[#111] bg-cover sm:h-[300px] xl:h-[340px]" style={{ backgroundImage: `url(${section.image})`, backgroundPosition: section.focus }}>
+        <div className="relative mt-[92px] h-[230px] bg-[#111] bg-cover sm:h-[300px]" style={{ backgroundImage: `url(${section.image})`, backgroundPosition: section.focus }}>
           <div className="absolute inset-0 bg-gradient-to-r from-black/90 via-black/55 to-black/10" />
           <div className="relative mx-auto flex h-full max-w-7xl flex-col justify-end px-4 pb-8 sm:px-6 lg:px-8">
             <h1 className="font-display text-6xl font-extrabold uppercase leading-[0.85] text-white sm:text-8xl">{section.label}</h1>

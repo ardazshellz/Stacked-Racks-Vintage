@@ -1,8 +1,9 @@
+// focus = background-position for the shop page banner. Men's lifts 2vw so the left man's hair touches the top edge.
 export const SECTIONS = [
-  { id: "new-in",  label: "New In",  sub: "Added in the last 14 days", href: "/shop?new=true",     image: "/section-new-in.jpg",  focus: "center 12%" },
-  { id: "mens",    label: "Men's",   sub: "All menswear",       href: "/shop?gender=Mens",  image: "/section-mens.jpg",    focus: "center 0%" },
-  { id: "womens",  label: "Women's", sub: "All womenswear",     href: "/shop?gender=Womens",image: "/section-womens.jpg",  focus: "center 0%" },
-  { id: "marquee", label: "Marquee", sub: "Featured standout pieces", href: "/shop?rare=true",image: "/section-marquee.jpg", focus: "center 30%" },
+  { id: "new-in",  label: "New In",  sub: "Added in the last 14 days", href: "/shop?new=true",     image: "/section-new-in.jpg",  focus: "center 25%" },
+  { id: "mens",    label: "Men's",   sub: "All menswear",       href: "/shop?gender=Mens",  image: "/section-mens.jpg",    focus: "center -2vw" },
+  { id: "womens",  label: "Women's", sub: "All womenswear",     href: "/shop?gender=Womens",image: "/section-womens.jpg",  focus: "center 25%" },
+  { id: "marquee", label: "Marquee", sub: "Featured standout pieces", href: "/shop?rare=true",image: "/section-marquee.jpg", focus: "center 25%" },
 ] as const;
 
 export default function SectionBoxes() {
