@@ -1,4 +1,4 @@
-const boxes = [
+export const SECTIONS = [
   { id: "new-in",  label: "New In",  sub: "Added in the last 14 days", href: "/shop?new=true",     image: "/section-new-in.jpg"  },
   { id: "mens",    label: "Men's",   sub: "All menswear",       href: "/shop?gender=Mens",  image: "/section-mens.jpg"    },
   { id: "womens",  label: "Women's", sub: "All womenswear",     href: "/shop?gender=Womens",image: "/section-womens.jpg"  },
@@ -13,7 +13,7 @@ export default function SectionBoxes() {
           Shop by section
         </h2>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-          {boxes.map((box) => (
+          {SECTIONS.map((box) => (
             <a
               key={box.id}
               href={box.href}
