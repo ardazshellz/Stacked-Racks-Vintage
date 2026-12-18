@@ -11,6 +11,7 @@ import ProductModal from "@/components/ProductModal";
 import Footer from "@/components/Footer";
 import CustomerReviews from "@/components/CustomerReviews";
 import { SECTIONS } from "@/components/SectionBoxes";
+import SortButtons, { type SortBy } from "@/components/SortButtons";
 
 // ─── Sidebar ──────────────────────────────────────────────────────────────────
 
@@ -32,6 +33,8 @@ interface SidebarProps {
   onToggleFit: (f: string) => void;
   onClear: () => void;
   resultCount: number;
+  sortBy: SortBy;
+  onSort: (v: SortBy) => void;
 }
 
 function ChipRow({
@@ -80,7 +83,7 @@ function Sidebar(props: SidebarProps) {
   const {
     selectedGender, selectedSizes, selectedBrands, selectedCategories, selectedFits,
     allBrands, availableSizes, availableCategories, availableFits, availableGenders,
-    onGender, onToggleSize, onToggleBrand, onToggleCategory, onToggleFit,
+    onGender, onToggleSize, onToggleBrand, onToggleCategory, onToggleFit, sortBy, onSort,
     onClear, resultCount,
   } = props;
 
@@ -111,6 +114,14 @@ function Sidebar(props: SidebarProps) {
             </button>
           )}
         </div>
+
+        {/* Sort */}
+        <div className="mb-7">
+          <p className="text-[10px] font-black text-[#E8500A] uppercase tracking-[0.25em] mb-3">Sort by</p>
+          <SortButtons value={sortBy} onChange={onSort} />
+        </div>
+
+        <div className="border-t border-white/5 mb-7" />
 
         {/* Gender toggle */}
         <div className="mb-7">
@@ -230,8 +241,12 @@ function ShopContent({ initialProducts }: { initialProducts: Product[] }) {
     paramCategory ? [paramCategory] : []
   );
   const [selectedFits, setSelectedFits] = useState<string[]>([]);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [sortBy, setSortBy] = useState<"newest" | "price-low" | "price-high">("newest");
+  const paramQ = searchParams.get("q") ?? "";
+  const [searchQuery, setSearchQuery] = useState(paramQ);
+  // The phone search in the top bar sends its words here as ?q=.
+  // eslint-disable-next-line react-hooks/set-state-in-effect
+  useEffect(() => { setSearchQuery(paramQ); }, [paramQ]);
+  const [sortBy, setSortBy] = useState<SortBy>("newest");
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [newOnly] = useState(paramNew);
@@ -291,6 +306,8 @@ function ShopContent({ initialProducts }: { initialProducts: Product[] }) {
     onToggleBrand: (b) => setSelectedBrands((prev) => tog(prev, b)),
     onToggleCategory: (c) => setSelectedCategories((prev) => tog(prev, c)),
     onToggleFit: (f) => setSelectedFits((prev) => tog(prev, f)),
+    sortBy,
+    onSort: setSortBy,
     onClear: () => {
       setSelectedGender("All");
       setSelectedSizes([]);
@@ -352,18 +369,10 @@ function ShopContent({ initialProducts }: { initialProducts: Product[] }) {
               ))}
             </nav>
             <div className="flex flex-wrap gap-2 lg:w-1/2 lg:flex-nowrap">
-              <label className="relative min-w-0 basis-full lg:basis-auto lg:flex-1" htmlFor="shop-search">
+              <label className="relative hidden min-w-0 lg:block lg:flex-1" htmlFor="shop-search">
                 <span className="sr-only">Search products</span>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#8a8a8a] pointer-events-none"><path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-5.2-5.2m0 0A7.5 7.5 0 105.2 5.2a7.5 7.5 0 0010.6 10.6z" /></svg>
                 <input id="shop-search" type="search" value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} placeholder="Search name, brand, size…" className="w-full bg-[#151515] border border-white/20 text-white text-sm pl-10 pr-3 py-3 outline-none focus:border-[#E8500A] placeholder:text-white/40" />
-              </label>
-              <label htmlFor="shop-sort" className="order-last ml-auto lg:ml-0">
-                <span className="sr-only">Sort products</span>
-                <select id="shop-sort" value={sortBy} onChange={(event) => setSortBy(event.target.value as typeof sortBy)} className="h-full min-h-11 bg-[#151515] border border-white/20 text-white text-xs uppercase tracking-wider px-3 outline-none focus:border-[#E8500A]">
-                  <option value="newest">Newest</option>
-                  <option value="price-low">Price: low</option>
-                  <option value="price-high">Price: high</option>
-                </select>
               </label>
               {/* Mobile filter toggle */}
               <button
@@ -373,7 +382,7 @@ function ShopContent({ initialProducts }: { initialProducts: Product[] }) {
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="w-4 h-4">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M3 4h18M7 12h10M11 20h2" />
                 </svg>
-                Filters
+                Filter &amp; sort
                 {hasFilters && (
                   <span className="bg-[#E8500A] text-white text-[9px] w-4 h-4 flex items-center justify-center rounded-full font-black ml-0.5">
                     {activeChips.length}
@@ -384,8 +393,14 @@ function ShopContent({ initialProducts }: { initialProducts: Product[] }) {
           </div>
 
           {/* Active filter chips */}
-          {activeChips.length > 0 && (
+          {(activeChips.length > 0 || searchQuery) && (
             <div className="flex flex-wrap gap-2 mt-4">
+              {searchQuery && (
+                <span className="inline-flex items-center gap-1.5 border border-[#E8500A]/40 bg-[#E8500A]/15 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[#E8500A] lg:hidden">
+                  Search: {searchQuery}
+                  <button onClick={() => setSearchQuery("")} className="ml-0.5 opacity-60 transition-opacity hover:opacity-100" aria-label="Clear search">✕</button>
+                </span>
+              )}
               {activeChips.map((chip) => (
                 <span
                   key={chip}

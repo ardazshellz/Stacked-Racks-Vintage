@@ -14,6 +14,7 @@ import ProductCard from "@/components/ProductCard";
 import ProductModal from "@/components/ProductModal";
 import { Product } from "@/lib/products";
 import Footer from "@/components/Footer";
+import SortButtons, { type SortBy } from "@/components/SortButtons";
 import { useRouter } from "next/navigation";
 import { clearCart } from "@/lib/cart";
 
@@ -114,7 +115,7 @@ export default function HomePageClient({ initialProducts }: { initialProducts: P
   const [selectedFits, setSelectedFits] = useState<string[]>([]);
   const [selectedEras, setSelectedEras] = useState<string[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
-  const [sortBy, setSortBy] = useState<"newest" | "price-low" | "price-high">("newest");
+  const [sortBy, setSortBy] = useState<SortBy>("newest");
   const [showNew, setShowNew] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
@@ -450,12 +451,7 @@ export default function HomePageClient({ initialProducts }: { initialProducts: P
                   aria-label="Search products" autoComplete="off" placeholder="Search name, brand, size…" className="bg-[#1a1a1a] border border-white/20 text-white text-sm pl-8 pr-3 py-2.5 w-full sm:w-64 focus:outline-none focus:border-[#E8500A]/60 placeholder:text-white/40" />
               </div>
 
-              <label className="sr-only" htmlFor="home-sort">Sort products</label>
-              <select id="home-sort" value={sortBy} onChange={(event) => setSortBy(event.target.value as typeof sortBy)} className="bg-[#111] border border-white/20 text-white text-xs uppercase tracking-wider px-3 py-2.5 focus:outline-none focus:border-[#E8500A]">
-                <option value="newest">Newest</option>
-                <option value="price-low">Price: low</option>
-                <option value="price-high">Price: high</option>
-              </select>
+              <SortButtons value={sortBy} onChange={setSortBy} />
 
               {/* Mobile filter toggle */}
               <button onClick={() => setMobileFiltersOpen(true)}
