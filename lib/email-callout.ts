@@ -30,14 +30,14 @@ export type PlacedCallout = Callout & { px: number; py: number; left: number; to
 
 /**
  * Labels sit at the photo edge nearest their point and are pushed apart so they never overlap.
- * ponytail: label width is a guess for the condensed font (0.5 em a letter); fine for short labels.
+ * ponytail: label width is a guess (emPerLetter of the font size a letter); fine for short labels.
  */
-export function layoutCallouts(callouts: Callout[], width: number, height: number, labelHeight: number, fontSize: number) {
+export function layoutCallouts(callouts: Callout[], width: number, height: number, labelHeight: number, fontSize: number, emPerLetter = 0.5) {
   const margin = Math.round(width * 0.03);
   const gap = Math.round(labelHeight * 0.35);
   const placed: PlacedCallout[] = callouts.map((callout) => {
     const side = callout.x < 50 ? "left" : "right";
-    const labelWidth = Math.round(callout.label.length * fontSize * 0.5 + fontSize * 1.4);
+    const labelWidth = Math.round(callout.label.length * fontSize * emPerLetter + fontSize * 1.4);
     return {
       ...callout,
       side,
