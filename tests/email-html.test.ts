@@ -80,7 +80,7 @@ test("drop email uses the reference colours, layout and item details", () => {
   assert.match(html, /border:5px solid #E8500A/);
   assert.match(html, /src="https:\/\/stackedracksvintage\.co\.uk\/email\/new-drop\.png" alt="NEW DROP" width="294"/);
   assert.match(html, /padding:38px 16px/);
-  assert.match(html, /src="https:\/\/stackedracksvintage\.co\.uk\/email-wordmark\.png"[^>]*alt="Stacked Racks Vintage"[^>]*width="300"/);
+  assert.match(html, /src="https:\/\/stackedracksvintage\.co\.uk\/email\/logo-card\.png"[^>]*alt="Stacked Racks Vintage"[^>]*width="440"/);
   assert.match(html, /SUNDAY 4 OCTOBER/);
   assert.match(html, /1 piece/);
   assert.match(html, /£45\.00/);
@@ -245,7 +245,7 @@ test("campaign uses the shared wordmark, ordered cards and recipient unsubscribe
     { id: "second", name: "Second shirt", size: "M", price: 20 },
     { id: "first", name: "First shirt", size: "S", price: 10 },
   ]);
-  assert.match(html, /email-wordmark\.png/);
+  assert.match(html, /email\/logo-card\.png/);
   assert.ok(html.indexOf("Second shirt") < html.indexOf("First shirt"));
   assert.match(html, /New &lt;pieces&gt; today/);
   assert.match(html, /unsubscribe\?token=a&amp;x=1/);
@@ -254,7 +254,7 @@ test("campaign uses the shared wordmark, ordered cards and recipient unsubscribe
 
 test("welcome email includes escaped code and latest drop cards", () => {
   const html = welcomeEmailHtml("RACKS-<10>", unsubscribeUrl, [drop.items[0]]);
-  assert.match(html, /email-wordmark\.png/);
+  assert.match(html, /email\/logo-card\.png/);
   assert.match(html, /src="https:\/\/stackedracksvintage\.co\.uk\/email\/your-10-off-code\.png" alt="YOUR 10% OFF CODE" width="535"/);
   assert.match(html, /RACKS-&lt;10&gt;/);
   assert.match(html, /src="https:\/\/stackedracksvintage\.co\.uk\/email\/latest-drop\.png" alt="LATEST DROP" width="355"/);
@@ -267,4 +267,24 @@ test("welcome email still renders code when there are no items", () => {
   const html = welcomeEmailHtml("RACKS-ABC", unsubscribeUrl);
   assert.match(html, /RACKS-ABC/);
   assert.doesNotMatch(html, /latest-drop\.png/);
+});
+
+test("best seller layout leads with the best seller, then the rack, and escapes owner text", () => {
+  const item = { id: "best-1", name: "Carhartt Reworked Patchwork Active Hooded Jacket", size: "L", price: 37.5, imageUrls: ["https://example.com/a.jpg", "https://example.com/b.jpg"] };
+  const html = dropEmailHtml({
+    items: [{ id: "rack-1", name: "TNF Nuptse", size: "S", price: 65 }],
+    intro: "Warm layers",
+    dateLine: "20 December",
+    promotion: { enabled: true, percentOff: 10, code: "STACKER10" },
+    unsubscribeUrl,
+    bestSeller: { item, photo: 2, soldLine: "38 sold <since> 8 December", labels: ["Full zip front", "Carhartt patch"], blurb: "Duck canvas", rackTitle: "Winter rack is in" },
+  });
+  assert.ok(html.indexOf('alt="38 sold &lt;since&gt; 8 December"') < html.indexOf('alt="Winter rack is in"'));
+  assert.ok(html.indexOf('alt="Winter rack is in"') < html.indexOf("TNF Nuptse"));
+  assert.match(html, /email\/t\?k=sold&amp;t=38%20sold%20%3Csince%3E%208%20December/);
+  assert.match(html, /b\.jpg/);
+  assert.match(html, /k=btn-yellow/);
+  assert.match(html, /STACKER10/);
+  assert.match(html, /k=btn-orange/);
+  assert.doesNotMatch(html, /new-drop\.png/);
 });

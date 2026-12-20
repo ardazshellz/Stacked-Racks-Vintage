@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { campaignHtml, dropEmailHtml, type DropEmailItem } from "@/lib/email-html";
+import { campaignHtml, dropEmailHtml, type BestSeller, type DropEmailItem } from "@/lib/email-html";
 import { isNew, productMatchesGender, productSizeLabel, type Product } from "@/lib/products";
 import { normalizePromotionCode } from "@/lib/promotions";
 
@@ -41,6 +41,7 @@ export default function EmailMarketing() {
   const [selectedItemIds, setSelectedItemIds] = useState<string[]>([]);
   const [itemFilter, setItemFilter] = useState<ItemFilter>("All");
   const [drop, setDrop] = useState({ subject: "New drop: 0 one-off vintage pieces", intro: "Fresh one-off vintage pieces have landed. Pick your favourites before they go.", dateLine: ukDate(), promotionEnabled: false, percentOff: 10, code: "DROP10", testEmail: "zakeryshelley1997@gmail.com" });
+  const [best, setBest] = useState({ enabled: false, itemId: "", photo: 1, soldLine: "", labels: "", blurb: "", rackTitle: "Winter rack is in" });
   const [subjectEdited, setSubjectEdited] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [campaignPreviewOpen, setCampaignPreviewOpen] = useState(false);
@@ -102,11 +103,16 @@ export default function EmailMarketing() {
       }
     }).sort((a, b) => Date.parse(b.listedDate) - Date.parse(a.listedDate));
   }, [items, itemFilter]);
-  const emailItems: DropEmailItem[] = selectedItems.map((item) => ({ id: item.id, name: item.name, size: productSizeLabel(item), price: item.price, imageUrls: item.imageUrls, gender: item.gender, secondaryGender: item.secondaryGender, category: item.category, brand: item.brand }));
+  const toEmailItem = (item: Product): DropEmailItem => ({ id: item.id, name: item.name, size: productSizeLabel(item), price: item.price, imageUrls: item.imageUrls, gender: item.gender, secondaryGender: item.secondaryGender, category: item.category, brand: item.brand });
+  const emailItems = selectedItems.map(toEmailItem);
+  const bestItem = best.enabled ? items.find((item) => String(item.id) === best.itemId) : undefined;
+  const bestLabels = best.labels.split(",").map((label) => label.trim()).filter(Boolean).slice(0, 4);
+  const bestSeller: BestSeller | undefined = bestItem ? { item: toEmailItem(bestItem), photo: best.photo, soldLine: best.soldLine.trim(), labels: bestLabels, blurb: best.blurb.trim(), rackTitle: best.rackTitle.trim() } : undefined;
+  const bestError = best.enabled && (!bestItem || !best.soldLine.trim() || !best.rackTitle.trim()) ? "Choose a best seller and enter its sold line and rack headline." : "";
   const dropSubject = subjectEdited ? drop.subject : `New drop: ${selectedItems.length} one-off vintage pieces`;
   const dropCode = normalizePromotionCode(drop.code);
   const dropError = selectedItemIds.length < 1 ? "Select at least one item." : selectedItemIds.length > 12 ? "Select no more than 12 items." : selectedEmails.length < 1 ? "Select at least one subscribed email." : selectedEmails.length > 200 ? "Select no more than 200 subscribers." : !dropSubject.trim() ? "Enter a subject." : !drop.dateLine.trim() ? "Enter a date line." : drop.promotionEnabled && (!Number.isInteger(drop.percentOff) || drop.percentOff < 1 || drop.percentOff > 90 || dropCode.length < 4) ? "Enter a discount from 1–90% and a valid code of at least 4 characters." : "";
-  const previewHtml = previewOpen && selectedItems.length ? dropEmailHtml({ items: emailItems, intro: drop.intro.trim().slice(0, 1000), dateLine: drop.dateLine.trim().slice(0, 100), promotion: { enabled: drop.promotionEnabled, percentOff: drop.percentOff, code: dropCode }, unsubscribeUrl: "https://stackedracksvintage.co.uk/unsubscribe" }) : "";
+  const previewHtml = previewOpen && selectedItems.length ? dropEmailHtml({ items: emailItems, intro: drop.intro.trim().slice(0, 1000), dateLine: drop.dateLine.trim().slice(0, 100), promotion: { enabled: drop.promotionEnabled, percentOff: drop.percentOff, code: dropCode }, unsubscribeUrl: "https://stackedracksvintage.co.uk/unsubscribe", bestSeller }) : "";
   const campaignPreviewHtml = campaignPreviewOpen ? campaignHtml(draft.body.trim().slice(0, 12000), draft.previewText.trim().slice(0, 160), "https://stackedracksvintage.co.uk/unsubscribe", emailItems) : "";
 
   const post = async (payload: Record<string, unknown>) => {
@@ -155,11 +161,12 @@ export default function EmailMarketing() {
     await load();
   };
 
-  const dropPayload = () => ({ itemIds: selectedItems.map((item) => item.id), emails: selectedEmails, subject: dropSubject.trim(), intro: drop.intro.trim(), dateLine: drop.dateLine.trim(), promotionEnabled: drop.promotionEnabled, percentOff: drop.percentOff, code: dropCode, testEmail: drop.testEmail.trim() });
+  const dropPayload = () => ({ itemIds: selectedItems.map((item) => item.id), emails: selectedEmails, subject: dropSubject.trim(), intro: drop.intro.trim(), dateLine: drop.dateLine.trim(), promotionEnabled: drop.promotionEnabled, percentOff: drop.percentOff, code: dropCode, testEmail: drop.testEmail.trim(), bestSeller: best.enabled ? { itemId: best.itemId, photo: best.photo, soldLine: best.soldLine.trim(), labels: bestLabels, blurb: best.blurb.trim(), rackTitle: best.rackTitle.trim() } : undefined });
   const sendDropTest = async () => {
     if (!selectedItems.length || selectedItems.length > 12 || !dropSubject.trim() || !drop.dateLine.trim()) { setError("Select 1–12 items and enter a subject and date line before sending a test."); return; }
     if (drop.promotionEnabled && (!Number.isInteger(drop.percentOff) || drop.percentOff < 1 || drop.percentOff > 90 || dropCode.length < 4)) { setError("Enter a discount from 1–90% and a valid code of at least 4 characters."); return; }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(drop.testEmail.trim())) { setError("Enter a valid test email address."); return; }
+    if (bestError) { setError(bestError); return; }
     const data = await post({ action: "send-drop-test", ...dropPayload() });
     if (data) {
       if (data.sentCount > 0 && !data.failedCount) setMessage(`Test sent to ${data.sentTo ?? drop.testEmail.trim()}.`);
@@ -167,7 +174,7 @@ export default function EmailMarketing() {
     }
   };
   const sendDrop = async () => {
-    if (dropError) { setError(dropError); return; }
+    if (dropError || bestError) { setError(dropError || bestError); return; }
     if (window.prompt(`Send this drop to ${selectedEmails.length} selected subscriber${selectedEmails.length === 1 ? "" : "s"}? Type SEND to confirm.`) !== "SEND") return;
     const data = await post({ action: "send-drop", ...dropPayload(), confirm: "SEND" });
     if (!data) return;
@@ -187,13 +194,21 @@ export default function EmailMarketing() {
       <div className="bg-[#111] border border-white/8 p-5 sm:p-6 space-y-5">
         <div><p className="text-[#E8500A] text-[9px] font-black tracking-[0.25em] uppercase mb-2">New drop email</p><h2 className="text-xl font-black">Build a drop from your stock</h2><p className="text-[#777] text-xs mt-1">Choose stock and subscribers, preview the email, then send a test.</p></div>
         <div className="border border-white/10 p-4 space-y-3"><label className="flex items-center gap-3 text-sm font-bold"><input type="checkbox" checked={drop.promotionEnabled} onChange={(event) => setDrop((current) => ({ ...current, promotionEnabled: event.target.checked }))} className="accent-[#E8500A]" /> Include a checkout promotion</label>{drop.promotionEnabled && <><div className="grid sm:grid-cols-2 gap-3"><label><span className={LABEL}>Discount %</span><input type="number" min="1" max="90" step="1" value={drop.percentOff} onChange={(event) => setDrop((current) => ({ ...current, percentOff: Number(event.target.value) }))} className={INPUT} /></label><label><span className={LABEL}>Code</span><input value={drop.code} onChange={(event) => setDrop((current) => ({ ...current, code: event.target.value }))} onBlur={() => setDrop((current) => ({ ...current, code: normalizePromotionCode(current.code) }))} className={INPUT} /></label></div><p className="text-[#777] text-xs">The code will be activated when you send the drop to subscribers.</p></>}</div>
+        <div className="border border-white/10 p-4 space-y-3"><label className="flex items-center gap-3 text-sm font-bold"><input type="checkbox" checked={best.enabled} onChange={(event) => setBest((current) => ({ ...current, enabled: event.target.checked }))} className="accent-[#E8500A]" /> Lead with a best seller</label>{best.enabled && <>
+          <label className="block"><span className={LABEL}>Best seller item</span><select value={best.itemId} onChange={(event) => setBest((current) => ({ ...current, itemId: event.target.value, photo: 1 }))} className={INPUT}><option value="">Choose an item</option>{items.map((item) => <option key={String(item.id)} value={String(item.id)}>{item.name} · {productSizeLabel(item)} · £{item.price.toFixed(2)}</option>)}</select></label>
+          <div className="grid sm:grid-cols-[1fr_120px] gap-3"><label><span className={LABEL}>Sold line</span><input lang="en-GB" spellCheck value={best.soldLine} onChange={(event) => setBest((current) => ({ ...current, soldLine: event.target.value }))} placeholder="38 sold since 8 December" className={INPUT} /></label><label><span className={LABEL}>Photo number</span><input type="number" min={1} max={Math.max(1, bestItem?.imageUrls?.length ?? 1)} value={best.photo} onChange={(event) => setBest((current) => ({ ...current, photo: Math.max(1, Number(event.target.value) || 1) }))} className={INPUT} /></label></div>
+          <label className="block"><span className={LABEL}>Labels (comma separated, up to 4)</span><input lang="en-GB" spellCheck value={best.labels} onChange={(event) => setBest((current) => ({ ...current, labels: event.target.value }))} placeholder="Full zip front, Carhartt patch, Duck canvas panels" className={INPUT} /></label>
+          <label className="block"><span className={LABEL}>Best seller description</span><textarea rows={2} lang="en-GB" spellCheck value={best.blurb} onChange={(event) => setBest((current) => ({ ...current, blurb: event.target.value }))} className={INPUT} /></label>
+          <label className="block"><span className={LABEL}>Rack headline</span><input lang="en-GB" spellCheck value={best.rackTitle} onChange={(event) => setBest((current) => ({ ...current, rackTitle: event.target.value }))} className={INPUT} /></label>
+          <p className="text-[#777] text-xs">Only write a sold number you can back up from your sales.</p>
+        </>}</div>
         <label><span className={LABEL}>Subject</span><input lang="en-GB" spellCheck value={dropSubject} onChange={(event) => { setSubjectEdited(true); setDrop((current) => ({ ...current, subject: event.target.value })); }} className={INPUT} /></label>
         <label><span className={LABEL}>Intro line</span><textarea rows={2} lang="en-GB" spellCheck value={drop.intro} onChange={(event) => setDrop((current) => ({ ...current, intro: event.target.value }))} className={INPUT} /></label>
         <label><span className={LABEL}>Date line</span><input lang="en-GB" spellCheck value={drop.dateLine} onChange={(event) => setDrop((current) => ({ ...current, dateLine: event.target.value }))} className={INPUT} /></label>
         <div className="flex flex-wrap gap-3 items-end"><button onClick={() => { if (!selectedItems.length) { setError("Select at least one item to preview."); return; } setError(""); setPreviewOpen(true); }} disabled={loading || !selectedItems.length} className="border border-white/20 disabled:opacity-40 px-4 py-3 text-xs font-black uppercase tracking-wider">Preview</button><label className="grow min-w-[220px]"><span className={LABEL}>Test email address</span><input type="email" value={drop.testEmail} onChange={(event) => setDrop((current) => ({ ...current, testEmail: event.target.value }))} className={INPUT} /></label><button onClick={() => void sendDropTest()} disabled={busy || loading || !selectedItems.length || selectedItems.length > 12} className="border border-[#F5C300]/40 disabled:opacity-40 text-[#F5C300] px-4 py-3 text-xs font-bold">Send test to me</button></div>
         {previewOpen && <div><div className="flex items-center justify-between mb-2"><h3 className="text-sm font-black">Preview</h3><button onClick={() => setPreviewOpen(false)} className="text-[#999] text-xs underline">Close</button></div>{previewHtml ? <iframe title="Drop email preview" sandbox="" srcDoc={previewHtml} className="w-full h-[640px] border border-white/10 bg-[#0A0A0A]" /> : <p className="text-[#777] text-xs">Select an item to preview the drop.</p>}</div>}
-        {dropError && <p className="text-[#F5C300] text-xs" role="status">{dropError}</p>}
-        <button onClick={() => void sendDrop()} disabled={busy || loading || Boolean(dropError)} className="bg-[#E8500A] disabled:opacity-40 px-5 py-3 text-xs font-black uppercase tracking-wider">Send to {selectedEmails.length} selected</button>
+        {(dropError || bestError) && <p className="text-[#F5C300] text-xs" role="status">{dropError || bestError}</p>}
+        <button onClick={() => void sendDrop()} disabled={busy || loading || Boolean(dropError || bestError)} className="bg-[#E8500A] disabled:opacity-40 px-5 py-3 text-xs font-black uppercase tracking-wider">Send to {selectedEmails.length} selected</button>
       </div>
     </div>
 
