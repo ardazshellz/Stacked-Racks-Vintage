@@ -1,5 +1,6 @@
 import { productGenderLabel, websiteProductTitle, type Product } from "./products.ts";
 import { cdnImageUrl } from "./image-cdn.ts";
+import { calloutParam, type Callout } from "./email-callout.ts";
 
 const site = "https://stackedracksvintage.co.uk";
 const dark = "#0A0A0A";
@@ -178,15 +179,18 @@ export type BestSeller = {
   labels: string[];
   blurb: string;
   rackTitle: string;
+  /** Arrow labels on the photo; when set they replace the label chips. */
+  callouts?: Callout[];
 };
 
 function bestSellerSection(best: BestSeller) {
   const title = websiteProductTitle(best.item.name);
   const itemUrl = `${site}/products/${best.item.id}/`;
   const photo = best.item.imageUrls?.[best.photo - 1] ?? best.item.imageUrls?.[0];
-  const image = safeHttpsUrl(photo ? cdnImageUrl(photo, site) : undefined);
-  const imageHtml = image ? `<tr><td bgcolor="${dark}" style="${background(dark)};padding:20px 24px 0"><a href="${itemUrl}"><img src="${escapeHtml(image)}" alt="${escapeHtml(title)}" width="542" style="display:block;width:100%;height:auto;border:0"></a></td></tr>` : "";
-  const labels = best.labels.length ? `<tr><td align="center" bgcolor="${dark}" style="${background(dark)};padding:14px 18px 0">${textImage("chips", best.labels.join("|"), best.labels.join(", "))}</td></tr>` : "";
+  const arrows = best.callouts?.length ? `${site}/email/callout?p=${encodeURIComponent(String(best.item.id))}&n=${best.photo}&c=${encodeURIComponent(calloutParam(best.callouts))}` : null;
+  const image = arrows ?? safeHttpsUrl(photo ? cdnImageUrl(photo, site) : undefined);
+  const imageHtml = image ? `<tr><td bgcolor="${dark}" style="${background(dark)};padding:20px 24px 0"><a href="${itemUrl}"><img src="${escapeHtml(image)}" alt="${escapeHtml(arrows ? `${title}: ${best.callouts!.map((c) => c.label).join(", ")}` : title)}" width="542" style="display:block;width:100%;height:auto;border:0"></a></td></tr>` : "";
+  const labels = !arrows && best.labels.length ? `<tr><td align="center" bgcolor="${dark}" style="${background(dark)};padding:14px 18px 0">${textImage("chips", best.labels.join("|"), best.labels.join(", "))}</td></tr>` : "";
   const blurb = best.blurb ? `<div style="color:#DDDDDD;font-size:15px;line-height:1.6;padding-top:8px">${blend(escapeHtml(best.blurb))}</div>` : "";
   return `<tr><td align="center" bgcolor="${dark}" style="${background(dark)};padding:12px 20px 0;font-family:Arial,sans-serif">${textImage("eyebrow", "Our best seller")}<div style="padding-top:6px">${textImage("sold", best.soldLine)}</div><div style="color:#FFFFFF;font-size:16px;padding-top:8px">${blend("Will yours be next?")}</div></td></tr>${imageHtml}${labels}<tr><td align="center" bgcolor="${dark}" style="${background(dark)};padding:10px 24px 34px;font-family:Arial,sans-serif"><div style="color:#FFFFFF;font-family:${headlineFont};font-size:28px;font-weight:900;line-height:1.1;text-transform:uppercase">${blend(escapeHtml(title))}</div>${blurb}<div style="padding-top:16px"><a href="${itemUrl}">${textImage("btn-yellow", "Shop the best seller")}</a></div></td></tr>`;
 }

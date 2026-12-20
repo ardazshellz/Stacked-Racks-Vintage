@@ -288,3 +288,25 @@ test("best seller layout leads with the best seller, then the rack, and escapes 
   assert.match(html, /k=btn-orange/);
   assert.doesNotMatch(html, /new-drop\.png/);
 });
+
+test("arrow labels parse safely and never overlap", async () => {
+  const { calloutParam, parseCallouts, layoutCallouts } = await import("../lib/email-callout.ts");
+  const callouts = [{ label: "Duck down, 700 fill", x: 30, y: 40 }, { label: "TNF logo", x: 70, y: 20 }, { label: "Hood", x: 20, y: 42 }];
+  assert.deepEqual(parseCallouts(calloutParam(callouts)), callouts);
+  assert.deepEqual(parseCallouts("500,10,Bad|10,10,|x,y,Nope"), []);
+  const placed = layoutCallouts(callouts, 1000, 1300, 60, 40);
+  const left = placed.filter((c) => c.side === "left").sort((a, b) => a.top - b.top);
+  assert.equal(left.length, 2);
+  assert.ok(left[1].top >= left[0].top + 60);
+  assert.ok(placed.every((c) => c.top >= 0 && c.top + 60 <= 1300 && c.left >= 0 && c.left + c.width <= 1000));
+});
+
+test("best seller with arrows uses the arrow photo instead of label tags", () => {
+  const item = { id: "best-1", name: "TNF Nuptse", size: "S", price: 65, imageUrls: ["https://example.com/a.jpg"] };
+  const html = dropEmailHtml({
+    items: [], intro: "", dateLine: "Today", unsubscribeUrl,
+    bestSeller: { item, photo: 1, soldLine: "Our top drop", labels: ["TNF logo"], blurb: "", rackTitle: "Rack", callouts: [{ label: "TNF logo", x: 40, y: 30 }] },
+  });
+  assert.match(html, /email\/callout\?p=best-1&amp;n=1&amp;c=40%2C30%2CTNF%20logo/);
+  assert.doesNotMatch(html, /k=chips/);
+});

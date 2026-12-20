@@ -3,6 +3,7 @@ import nodemailer from "nodemailer";
 import { generateCampaignDraft, normalizePromotionCode } from "@/lib/promotions";
 import { campaignHtml, dropEmailHtml, validDropItemId, type BestSeller } from "@/lib/email-html";
 import { productSizeLabel } from "@/lib/products";
+import { validCallout } from "@/lib/email-callout";
 import { isAdminRequest } from "@/lib/server/admin-auth";
 import { loadPublicEmailProducts } from "@/lib/server/email-products";
 import { sameOrigin } from "@/lib/server/request-security";
@@ -88,6 +89,7 @@ export async function POST(req: Request) {
         labels: (Array.isArray(best.labels) ? best.labels : []).map((label: unknown) => String(label).trim().slice(0, 30)).filter(Boolean).slice(0, 4),
         blurb: String(best.blurb ?? "").trim().slice(0, 300),
         rackTitle,
+        callouts: (Array.isArray(best.callouts) ? best.callouts : []).filter(validCallout).slice(0, 4),
       } : undefined;
       const requestedEmails = test ? [testEmail] : [...new Set<string>(body.emails.filter(validEmail).map((email: string) => email.trim().toLowerCase()))];
       let recipients = requestedEmails;
