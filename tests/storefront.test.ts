@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { calculatePostage, FREE_SHIPPING_THRESHOLD, STANDARD_POSTAGE } from "../lib/shipping.ts";
+import { calculatePostage, EUROPE_POSTAGE, FREE_SHIPPING_THRESHOLD, shippingZone, STANDARD_POSTAGE, WORLD_POSTAGE } from "../lib/shipping.ts";
 import { productPath, productSlug } from "../lib/product-url.ts";
 import { correctMarketingText, discountedPrices, generateCampaignDraft, normalizePromotionCode } from "../lib/promotions.ts";
 import { productGenderLabel, productMatchesGender, productMatchesSize, productSizeLabel, publicProduct, railPicks, websiteProductTitle, type Product } from "../lib/products.ts";
@@ -12,6 +12,14 @@ test("postage is charged below £50", () => {
 test("postage is free at and above £50", () => {
   assert.equal(calculatePostage(50), 0);
   assert.equal(calculatePostage(120), 0);
+});
+
+test("international postage is charged by zone and never free", () => {
+  assert.equal(calculatePostage(45, "France"), EUROPE_POSTAGE);
+  assert.equal(calculatePostage(120, "Norway"), EUROPE_POSTAGE);
+  assert.equal(calculatePostage(45, "Israel"), WORLD_POSTAGE);
+  assert.equal(calculatePostage(120, "United Kingdom"), 0);
+  assert.equal(shippingZone("Narnia"), null);
 });
 
 test("product URLs are readable and stable", () => {
