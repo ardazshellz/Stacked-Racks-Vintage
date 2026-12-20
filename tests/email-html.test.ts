@@ -268,3 +268,22 @@ test("welcome email still renders code when there are no items", () => {
   assert.match(html, /RACKS-ABC/);
   assert.doesNotMatch(html, /latest-drop\.png/);
 });
+
+test("best seller layout leads with the best seller, then the rack, and escapes owner text", () => {
+  const item = { id: "best-1", name: "Carhartt Reworked Patchwork Active Hooded Jacket", size: "L", price: 37.5, imageUrls: ["https://example.com/a.jpg", "https://example.com/b.jpg"] };
+  const html = dropEmailHtml({
+    items: [{ id: "rack-1", name: "TNF Nuptse", size: "S", price: 65 }],
+    intro: "Warm layers",
+    dateLine: "20 December",
+    promotion: { enabled: true, percentOff: 10, code: "STACKER10" },
+    unsubscribeUrl,
+    bestSeller: { item, photo: 2, soldLine: "38 sold <since> 8 December", labels: ["Full zip front", "Carhartt patch"], blurb: "Duck canvas", rackTitle: "Winter rack is in" },
+  });
+  assert.ok(html.indexOf("38 sold &lt;since&gt; 8 December") < html.indexOf("Winter rack is in"));
+  assert.ok(html.indexOf("Winter rack is in") < html.indexOf("TNF Nuptse"));
+  assert.match(html, /b\.jpg/);
+  assert.match(html, /SHOP THE BEST SELLER/);
+  assert.match(html, /STACKER10/);
+  assert.match(html, /SHOP THE RACK/);
+  assert.doesNotMatch(html, /new-drop\.png/);
+});

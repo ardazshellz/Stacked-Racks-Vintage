@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import nodemailer from "nodemailer";
 import { generateCampaignDraft, normalizePromotionCode } from "@/lib/promotions";
-import { campaignHtml, dropEmailHtml, validDropItemId } from "@/lib/email-html";
+import { campaignHtml, dropEmailHtml, validDropItemId, type BestSeller } from "@/lib/email-html";
 import { productSizeLabel } from "@/lib/products";
 import { isAdminRequest } from "@/lib/server/admin-auth";
 import { loadPublicEmailProducts } from "@/lib/server/email-products";
@@ -65,6 +65,11 @@ export async function POST(req: Request) {
     if (promotionEnabled && (!Number.isInteger(percentOff) || percentOff < 1 || percentOff > 90 || code.length < 4)) {
       return NextResponse.json({ error: "Enter a code of at least 4 characters and a discount from 1–90%." }, { status: 400 });
     }
+    const best = body.bestSeller && typeof body.bestSeller === "object" ? body.bestSeller : null;
+    const bestId = best ? String(best.itemId ?? "") : "";
+    const soldLine = best ? String(best.soldLine ?? "").trim().slice(0, 60) : "";
+    const rackTitle = best ? String(best.rackTitle ?? "").trim().slice(0, 60) : "";
+    if (best && (!validDropItemId(bestId) || !soldLine || !rackTitle)) return NextResponse.json({ error: "Choose a best seller and enter its sold line and rack headline." }, { status: 400 });
     const validEmail = (value: unknown): value is string => typeof value === "string" && value.length <= 254 && /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(value);
     const testEmail = String(body.testEmail || "zakeryshelley1997@gmail.com").trim().toLowerCase();
     if (test && !validEmail(testEmail)) return NextResponse.json({ error: "Enter one valid test email address." }, { status: 400 });
@@ -72,9 +77,18 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Choose 1–200 subscribers per send." }, { status: 400 });
     }
     try {
-      const { items } = await loadPublicEmailProducts(itemIds);
-      if (items.length !== itemIds.length) return NextResponse.json({ error: "Some selected items are no longer available. Refresh the list and choose again." }, { status: 400 });
+      const { items } = await loadPublicEmailProducts(best ? [...new Set([...itemIds, bestId])] : itemIds);
+      if (itemIds.some((id) => !items.some((item) => String(item.id) === id)) || (best && !items.some((item) => String(item.id) === bestId))) return NextResponse.json({ error: "Some selected items are no longer available. Refresh the list and choose again." }, { status: 400 });
       const orderedItems = itemIds.map((id) => items.find((item) => String(item.id) === id)!).map((item) => ({ ...item, size: productSizeLabel(item) }));
+      const bestItem = best ? items.find((item) => String(item.id) === bestId)! : null;
+      const bestSeller: BestSeller | undefined = best && bestItem ? {
+        item: { ...bestItem, size: productSizeLabel(bestItem) },
+        photo: Math.max(1, Math.min(20, Math.round(Number(best.photo) || 1))),
+        soldLine,
+        labels: (Array.isArray(best.labels) ? best.labels : []).map((label: unknown) => String(label).trim().slice(0, 30)).filter(Boolean).slice(0, 4),
+        blurb: String(best.blurb ?? "").trim().slice(0, 300),
+        rackTitle,
+      } : undefined;
       const requestedEmails = test ? [testEmail] : [...new Set<string>(body.emails.filter(validEmail).map((email: string) => email.trim().toLowerCase()))];
       let recipients = requestedEmails;
       if (!test) {
@@ -96,7 +110,7 @@ export async function POST(req: Request) {
       for (const email of recipients) {
         try {
           const unsubscribeUrl = `https://stackedracksvintage.co.uk/unsubscribe?token=${subscriberToken(email)}`;
-          await transporter.sendMail({ from: `"Stacked Racks Vintage" <${gmailUser}>`, to: { address: email, name: "" }, subject: test ? `[TEST] ${subject}` : subject, html: dropEmailHtml({ items: orderedItems, intro, dateLine, promotion: { enabled: promotionEnabled, percentOff, code }, unsubscribeUrl }) });
+          await transporter.sendMail({ from: `"Stacked Racks Vintage" <${gmailUser}>`, to: { address: email, name: "" }, subject: test ? `[TEST] ${subject}` : subject, html: dropEmailHtml({ items: orderedItems, intro, dateLine, promotion: { enabled: promotionEnabled, percentOff, code }, unsubscribeUrl, bestSeller }) });
           sentCount += 1;
         } catch (error) {
           failedCount += 1;
@@ -104,7 +118,7 @@ export async function POST(req: Request) {
         }
       }
       if (!test) {
-        const { data: campaign } = await supabase.from("email_campaigns").insert({ subject, preview_text: intro.slice(0, 160), body: JSON.stringify({ intro, dateLine, itemIds }), promotion_code: promotionEnabled ? code : null, status: failedCount ? "failed" : "sent", sent_count: sentCount, failed_count: failedCount, sent_at: new Date().toISOString() }).select("*").single();
+        const { data: campaign } = await supabase.from("email_campaigns").insert({ subject, preview_text: intro.slice(0, 160), body: JSON.stringify({ intro, dateLine, itemIds, bestSeller: best ? { itemId: bestId, soldLine, rackTitle } : undefined }), promotion_code: promotionEnabled ? code : null, status: failedCount ? "failed" : "sent", sent_count: sentCount, failed_count: failedCount, sent_at: new Date().toISOString() }).select("*").single();
         await supabase.from("admin_audit_log").insert({ action: "campaign.sent", target_type: "email_campaign", target_id: campaign?.id ?? "", details: { sent_count: sentCount, failed_count: failedCount, item_ids: itemIds } });
       }
       return NextResponse.json({ ok: failedCount === 0, sentCount, failedCount, skippedCount: test ? 0 : body.emails.length - recipients.length, ...(test && sentCount ? { sentTo: testEmail } : {}) });
