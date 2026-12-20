@@ -42,6 +42,8 @@ export default function EmailMarketing() {
   const [itemFilter, setItemFilter] = useState<ItemFilter>("All");
   const [drop, setDrop] = useState({ subject: "New drop: 0 one-off vintage pieces", intro: "Fresh one-off vintage pieces have landed. Pick your favourites before they go.", dateLine: ukDate(), promotionEnabled: false, percentOff: 10, code: "DROP10", testEmail: "zakeryshelley1997@gmail.com" });
   const [best, setBest] = useState({ enabled: false, itemId: "", photo: 1, soldLine: "", labels: "", blurb: "", rackTitle: "Winter rack is in" });
+  const [points, setPoints] = useState<([number, number] | null)[]>([]);
+  const [aiming, setAiming] = useState<number | null>(null);
   const [subjectEdited, setSubjectEdited] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [campaignPreviewOpen, setCampaignPreviewOpen] = useState(false);
@@ -107,7 +109,10 @@ export default function EmailMarketing() {
   const emailItems = selectedItems.map(toEmailItem);
   const bestItem = best.enabled ? items.find((item) => String(item.id) === best.itemId) : undefined;
   const bestLabels = best.labels.split(",").map((label) => label.trim()).filter(Boolean).slice(0, 4);
-  const bestSeller: BestSeller | undefined = bestItem ? { item: toEmailItem(bestItem), photo: best.photo, soldLine: best.soldLine.trim(), labels: bestLabels, blurb: best.blurb.trim(), rackTitle: best.rackTitle.trim() } : undefined;
+  const bestPhoto = bestItem?.imageUrls?.[best.photo - 1] ?? bestItem?.imageUrls?.[0];
+  // Arrows switch on once every label has a point on the photo.
+  const callouts = bestLabels.length && bestLabels.every((_, index) => points[index]) ? bestLabels.map((label, index) => ({ label, x: points[index]![0], y: points[index]![1] })) : undefined;
+  const bestSeller: BestSeller | undefined = bestItem ? { item: toEmailItem(bestItem), photo: best.photo, soldLine: best.soldLine.trim(), labels: bestLabels, blurb: best.blurb.trim(), rackTitle: best.rackTitle.trim(), callouts } : undefined;
   const bestError = best.enabled && (!bestItem || !best.soldLine.trim() || !best.rackTitle.trim()) ? "Choose a best seller and enter its sold line and rack headline." : "";
   const dropSubject = subjectEdited ? drop.subject : `New drop: ${selectedItems.length} one-off vintage pieces`;
   const dropCode = normalizePromotionCode(drop.code);
@@ -161,7 +166,7 @@ export default function EmailMarketing() {
     await load();
   };
 
-  const dropPayload = () => ({ itemIds: selectedItems.map((item) => item.id), emails: selectedEmails, subject: dropSubject.trim(), intro: drop.intro.trim(), dateLine: drop.dateLine.trim(), promotionEnabled: drop.promotionEnabled, percentOff: drop.percentOff, code: dropCode, testEmail: drop.testEmail.trim(), bestSeller: best.enabled ? { itemId: best.itemId, photo: best.photo, soldLine: best.soldLine.trim(), labels: bestLabels, blurb: best.blurb.trim(), rackTitle: best.rackTitle.trim() } : undefined });
+  const dropPayload = () => ({ itemIds: selectedItems.map((item) => item.id), emails: selectedEmails, subject: dropSubject.trim(), intro: drop.intro.trim(), dateLine: drop.dateLine.trim(), promotionEnabled: drop.promotionEnabled, percentOff: drop.percentOff, code: dropCode, testEmail: drop.testEmail.trim(), bestSeller: best.enabled ? { itemId: best.itemId, photo: best.photo, soldLine: best.soldLine.trim(), labels: bestLabels, blurb: best.blurb.trim(), rackTitle: best.rackTitle.trim(), callouts } : undefined });
   const sendDropTest = async () => {
     if (!selectedItems.length || selectedItems.length > 12 || !dropSubject.trim() || !drop.dateLine.trim()) { setError("Select 1–12 items and enter a subject and date line before sending a test."); return; }
     if (drop.promotionEnabled && (!Number.isInteger(drop.percentOff) || drop.percentOff < 1 || drop.percentOff > 90 || dropCode.length < 4)) { setError("Enter a discount from 1–90% and a valid code of at least 4 characters."); return; }
@@ -195,9 +200,25 @@ export default function EmailMarketing() {
         <div><p className="text-[#E8500A] text-[9px] font-black tracking-[0.25em] uppercase mb-2">New drop email</p><h2 className="text-xl font-black">Build a drop from your stock</h2><p className="text-[#777] text-xs mt-1">Choose stock and subscribers, preview the email, then send a test.</p></div>
         <div className="border border-white/10 p-4 space-y-3"><label className="flex items-center gap-3 text-sm font-bold"><input type="checkbox" checked={drop.promotionEnabled} onChange={(event) => setDrop((current) => ({ ...current, promotionEnabled: event.target.checked }))} className="accent-[#E8500A]" /> Include a checkout promotion</label>{drop.promotionEnabled && <><div className="grid sm:grid-cols-2 gap-3"><label><span className={LABEL}>Discount %</span><input type="number" min="1" max="90" step="1" value={drop.percentOff} onChange={(event) => setDrop((current) => ({ ...current, percentOff: Number(event.target.value) }))} className={INPUT} /></label><label><span className={LABEL}>Code</span><input value={drop.code} onChange={(event) => setDrop((current) => ({ ...current, code: event.target.value }))} onBlur={() => setDrop((current) => ({ ...current, code: normalizePromotionCode(current.code) }))} className={INPUT} /></label></div><p className="text-[#777] text-xs">The code will be activated when you send the drop to subscribers.</p></>}</div>
         <div className="border border-white/10 p-4 space-y-3"><label className="flex items-center gap-3 text-sm font-bold"><input type="checkbox" checked={best.enabled} onChange={(event) => setBest((current) => ({ ...current, enabled: event.target.checked }))} className="accent-[#E8500A]" /> Lead with a best seller</label>{best.enabled && <>
-          <label className="block"><span className={LABEL}>Best seller item</span><select value={best.itemId} onChange={(event) => setBest((current) => ({ ...current, itemId: event.target.value, photo: 1 }))} className={INPUT}><option value="">Choose an item</option>{items.map((item) => <option key={String(item.id)} value={String(item.id)}>{item.name} · {productSizeLabel(item)} · £{item.price.toFixed(2)}</option>)}</select></label>
-          <div className="grid sm:grid-cols-[1fr_120px] gap-3"><label><span className={LABEL}>Sold line</span><input lang="en-GB" spellCheck value={best.soldLine} onChange={(event) => setBest((current) => ({ ...current, soldLine: event.target.value }))} placeholder="38 sold since 8 December" className={INPUT} /></label><label><span className={LABEL}>Photo number</span><input type="number" min={1} max={Math.max(1, bestItem?.imageUrls?.length ?? 1)} value={best.photo} onChange={(event) => setBest((current) => ({ ...current, photo: Math.max(1, Number(event.target.value) || 1) }))} className={INPUT} /></label></div>
+          <label className="block"><span className={LABEL}>Best seller item</span><select value={best.itemId} onChange={(event) => { setPoints([]); setBest((current) => ({ ...current, itemId: event.target.value, photo: 1 })); }} className={INPUT}><option value="">Choose an item</option>{items.map((item) => <option key={String(item.id)} value={String(item.id)}>{item.name} · {productSizeLabel(item)} · £{item.price.toFixed(2)}</option>)}</select></label>
+          <div className="grid sm:grid-cols-[1fr_120px] gap-3"><label><span className={LABEL}>Sold line</span><input lang="en-GB" spellCheck value={best.soldLine} onChange={(event) => setBest((current) => ({ ...current, soldLine: event.target.value }))} placeholder="38 sold since 8 December" className={INPUT} /></label><label><span className={LABEL}>Photo number</span><input type="number" min={1} max={Math.max(1, bestItem?.imageUrls?.length ?? 1)} value={best.photo} onChange={(event) => { setPoints([]); setBest((current) => ({ ...current, photo: Math.max(1, Number(event.target.value) || 1) })); }} className={INPUT} /></label></div>
           <label className="block"><span className={LABEL}>Labels (comma separated, up to 4)</span><input lang="en-GB" spellCheck value={best.labels} onChange={(event) => setBest((current) => ({ ...current, labels: event.target.value }))} placeholder="Full zip front, Carhartt patch, Duck canvas panels" className={INPUT} /></label>
+          {bestPhoto && bestLabels.length > 0 && <div className="space-y-2">
+            <p className={LABEL}>Arrows (optional): pick a label, then click where it points on the photo</p>
+            <div className="flex flex-wrap gap-2">{bestLabels.map((label, index) => <button key={index} type="button" onClick={() => setAiming(index)} aria-pressed={aiming === index} className={`px-2.5 py-1.5 text-[10px] font-bold border ${aiming === index ? "border-[#F5C300] text-[#F5C300]" : points[index] ? "border-[#E8500A] text-[#E8500A]" : "border-white/15 text-[#999]"}`}>{points[index] ? "✓ " : ""}{label}</button>)}{points.some(Boolean) && <button type="button" onClick={() => { setPoints([]); setAiming(null); }} className="text-xs underline text-[#999]">Clear arrows</button>}</div>
+            <div className={`relative max-w-[320px] ${aiming === null ? "" : "cursor-crosshair"}`} onClick={(event) => {
+              if (aiming === null) return;
+              const box = event.currentTarget.getBoundingClientRect();
+              const clamp = (value: number) => Math.max(0, Math.min(100, Math.round(value * 100)));
+              const point: [number, number] = [clamp((event.clientX - box.left) / box.width), clamp((event.clientY - box.top) / box.height)];
+              setPoints((current) => { const next = [...current]; next[aiming] = point; return next; });
+              setAiming(null);
+            }}>
+              <img src={bestPhoto} alt="Best seller photo" className="block w-full h-auto" />
+              {points.map((point, index) => point && bestLabels[index] ? <span key={index} title={bestLabels[index]} className="absolute w-3.5 h-3.5 -ml-[7px] -mt-[7px] rounded-full bg-[#F5C300] border-2 border-black" style={{ left: `${point[0]}%`, top: `${point[1]}%` }} /> : null)}
+            </div>
+            <p className="text-[#777] text-xs">{callouts ? "Arrows on: the labels are drawn onto the photo." : "Place every label to switch arrows on. Until then the labels show as tags under the photo."}</p>
+          </div>}
           <label className="block"><span className={LABEL}>Best seller description</span><textarea rows={2} lang="en-GB" spellCheck value={best.blurb} onChange={(event) => setBest((current) => ({ ...current, blurb: event.target.value }))} className={INPUT} /></label>
           <label className="block"><span className={LABEL}>Rack headline</span><input lang="en-GB" spellCheck value={best.rackTitle} onChange={(event) => setBest((current) => ({ ...current, rackTitle: event.target.value }))} className={INPUT} /></label>
           <p className="text-[#777] text-xs">Only write a sold number you can back up from your sales.</p>

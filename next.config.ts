@@ -2,7 +2,7 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   // The email text images read this font at runtime.
-  outputFileTracingIncludes: { "/email/t": ["./assets/BigShoulders-Black.ttf"] },
+  outputFileTracingIncludes: { "/email/t": ["./assets/BigShoulders-Black.ttf"], "/email/callout": ["./assets/Poppins-SemiBold.ttf"] },
   images: {
     // The Hobby plan's image-optimisation quota ran out (Nov 2026): new photos returned 402 and showed as broken.
     // A custom loader skips Vercel's optimiser and points product photos at the CDN-cached /img/ path (lib/image-cdn.ts).
