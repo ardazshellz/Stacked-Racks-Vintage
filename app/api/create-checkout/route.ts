@@ -5,7 +5,7 @@ import type { Product } from "@/lib/products";
 import { rowToProduct, type ProductRow } from "@/lib/product-db";
 import { getSupabaseAdmin } from "@/lib/server/supabase";
 import { getProductSettings } from "@/lib/server/product-settings";
-import { calculatePostage } from "@/lib/shipping";
+import { calculatePostage, postageLabel, shippingZone } from "@/lib/shipping";
 import { sameOrigin, withinRateLimit } from "@/lib/server/request-security";
 import { discountedPrices } from "@/lib/promotions";
 import { validatePromotion } from "@/lib/server/promotions";
@@ -25,7 +25,7 @@ export async function POST(req: Request) {
 
   const stripe = new Stripe(stripeKey);
   const base = process.env.NEXT_PUBLIC_BASE_URL ?? "http://localhost:3000";
-  const { itemIds, itemId, name, email, phone, address, promotionCode, heardFrom, cameFrom } = await req.json();
+  const { itemIds, itemId, name, email, phone, address, country, promotionCode, heardFrom, cameFrom } = await req.json();
   const requestedIds = [...new Set((Array.isArray(itemIds) ? itemIds : itemId ? [itemId] : []).map(String))].slice(0, MAX_ITEMS);
 
   if (!requestedIds.length || !name || !email || !phone || !address) {
@@ -35,7 +35,9 @@ export async function POST(req: Request) {
   const safeName = String(name).trim().slice(0, 120);
   const safeEmail = String(email).trim().toLowerCase().slice(0, 254);
   const safePhone = String(phone).trim().slice(0, 50);
-  const safeAddress = String(address).trim().slice(0, 500);
+  const safeCountry = String(country ?? "United Kingdom");
+  if (!shippingZone(safeCountry)) return NextResponse.json({ error: "We can't ship to that country yet" }, { status: 400 });
+  const safeAddress = `${String(address).trim().slice(0, 450)}\n${safeCountry}`;
   const safeHeardFrom = (HEARD_FROM_OPTIONS as readonly string[]).includes(String(heardFrom)) ? String(heardFrom) : "";
   const safeCameFrom = String(cameFrom ?? "").trim().slice(0, 60);
   if (!safeEmail.includes("@") || safeName.length < 2 || safeAddress.length < 8) {
@@ -78,7 +80,7 @@ export async function POST(req: Request) {
     const percentOff = promotion.valid ? promotion.percentOff : 0;
     const itemPrices = discountedPrices(products.map((product) => product.price), percentOff);
     const subtotal = itemPrices.reduce((sum, price) => sum + price, 0);
-    const postage = calculatePostage(originalSubtotal);
+    const postage = calculatePostage(originalSubtotal, safeCountry);
     const postagePence = Math.round(postage * 100);
     const session = await stripe.checkout.sessions.create({
       payment_method_types: ["card"],
@@ -96,7 +98,7 @@ export async function POST(req: Request) {
           quantity: 1,
         })),
         ...(postagePence > 0 ? [{
-          price_data: { currency: "gbp", product_data: { name: "UK Postage (Royal Mail)" }, unit_amount: postagePence },
+          price_data: { currency: "gbp", product_data: { name: `${postageLabel(safeCountry)} (Royal Mail)` }, unit_amount: postagePence },
           quantity: 1,
         }] : []),
       ],
@@ -120,6 +122,7 @@ export async function POST(req: Request) {
         discount_amount: discountApplied ? String(Number((originalSubtotal - subtotal).toFixed(2))) : "0",
         item_count: String(products.length),
         postage: String(postage),
+        shipping_country: safeCountry,
         customer_name: safeName,
         customer_phone: safePhone,
         customer_address: safeAddress,
