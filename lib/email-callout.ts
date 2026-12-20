@@ -52,7 +52,11 @@ export function layoutCallouts(callouts: Callout[], width: number, height: numbe
     const column = placed.filter((callout) => callout.side === side).sort((a, b) => a.py - b.py);
     let next = margin;
     for (const callout of column) {
-      callout.top = Math.max(next, Math.min(callout.py - labelHeight / 2, height - margin - labelHeight));
+      // A point under its own label would hide the arrow: lift the label above the point (or drop it below).
+      const covers = callout.px > callout.left - labelHeight && callout.px < callout.left + callout.width + labelHeight;
+      const above = callout.py - labelHeight * 2.2;
+      const wanted = !covers ? callout.py - labelHeight / 2 : above >= margin ? above : callout.py + labelHeight * 1.2;
+      callout.top = Math.max(next, Math.min(wanted, height - margin - labelHeight));
       next = callout.top + labelHeight + gap;
     }
     // Pushed past the bottom: slide the column back up from the last label.
@@ -63,4 +67,12 @@ export function layoutCallouts(callouts: Callout[], width: number, height: numbe
     }
   }
   return placed;
+}
+
+/** Where the arrow leaves its label: the point of the label box nearest the target. */
+export function arrowStart(callout: PlacedCallout, labelHeight: number) {
+  return {
+    x: Math.max(callout.left, Math.min(callout.px, callout.left + callout.width)),
+    y: Math.max(callout.top, Math.min(callout.py, callout.top + labelHeight)),
+  };
 }
