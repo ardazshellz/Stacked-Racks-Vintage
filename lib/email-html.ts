@@ -7,6 +7,27 @@ const orange = "#E8500A";
 const yellow = "#F5C300";
 const headlineFont = "'Big Shoulders Display',Impact,'Arial Narrow Bold','Arial Black',sans-serif";
 
+// Brand-coloured words are drawn as images by app/email/t: Gmail's iPhone dark mode recolours text, not images.
+// width, height (email pixels), background, text colour, max font size, letter spacing
+export const EMAIL_TEXT = {
+  eyebrow: { w: 560, h: 34, bg: dark, color: orange, size: 22, spacing: 5 },
+  sold: { w: 560, h: 64, bg: dark, color: yellow, size: 56, spacing: 0 },
+  rack: { w: 560, h: 58, bg: dark, color: orange, size: 50, spacing: 0 },
+  promo: { w: 500, h: 42, bg: dark, color: yellow, size: 34, spacing: 0 },
+  chips: { w: 542, h: 40, bg: dark, color: dark, size: 20, spacing: 1 },
+  price: { w: 240, h: 40, bg: "#111111", color: dark, size: 24, spacing: 1 },
+  "btn-yellow": { w: 560, h: 56, bg: dark, color: dark, size: 22, spacing: 3 },
+  "btn-orange": { w: 560, h: 56, bg: dark, color: "#FFFFFF", size: 22, spacing: 3 },
+} as const;
+
+export type EmailTextKind = keyof typeof EMAIL_TEXT;
+
+function textImage(kind: EmailTextKind, text: string, alt = text) {
+  const spec = EMAIL_TEXT[kind];
+  const src = `${site}/email/t?k=${kind}&t=${encodeURIComponent(text.slice(0, 120))}`;
+  return `<img src="${escapeHtml(src)}" alt="${escapeHtml(alt)}" width="${spec.w}" style="display:block;width:100%;max-width:${spec.w}px;height:auto;border:0;margin:0 auto;color:#FFFFFF;font-family:Arial,sans-serif;font-weight:bold">`;
+}
+
 function escapeHtml(value: unknown) {
   return String(value ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
 }
@@ -52,7 +73,7 @@ function safeHttpsUrl(value: unknown) {
 }
 
 function emailHeader() {
-  return `<tr><td align="center" bgcolor="${dark}" style="${background(dark)};padding:28px 20px 30px"><img src="${site}/email-wordmark.png" alt="Stacked Racks Vintage" width="300" style="display:block;width:100%;max-width:300px;height:auto;border:0"></td></tr>`;
+  return `<tr><td align="center" bgcolor="${dark}" style="${background(dark)};padding:28px 20px 30px"><img src="${site}/email/logo-card.png" alt="Stacked Racks Vintage" width="440" style="display:block;width:100%;max-width:440px;height:auto;border:0"></td></tr>`;
 }
 
 function emailFooter(unsubscribeUrl: string) {
@@ -64,7 +85,7 @@ function emailFooter(unsubscribeUrl: string) {
 }
 
 function emailShell(content: string, unsubscribeUrl: string, previewText = "") {
-  return `<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><style>u + .body .gmail-blend-screen { background:#000; mix-blend-mode:screen; } u + .body .gmail-blend-difference { background:#000; mix-blend-mode:difference; }</style></head><body class="body" bgcolor="${dark}" style="margin:0;padding:0;${background(dark)}"><div style="display:none;max-height:0;overflow:hidden">${escapeHtml(previewText)}</div><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${dark}" style="width:100%;${background(dark)}"><tr><td align="center" bgcolor="${dark}" style="${background(dark)};padding:0 10px"><table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" bgcolor="${dark}" style="width:100%;max-width:600px;${background(dark)};border:5px solid ${orange};border-image:linear-gradient(${orange},${orange}) 1">${emailHeader()}${content}${emailFooter(unsubscribeUrl)}</table></td></tr></table></body></html>`;
+  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><style>u + .body .gmail-blend-screen { background:#000; mix-blend-mode:screen; } u + .body .gmail-blend-difference { background:#000; mix-blend-mode:difference; }</style></head><body class="body" bgcolor="${dark}" style="margin:0;padding:0;${background(dark)}"><div style="display:none;max-height:0;overflow:hidden">${escapeHtml(previewText)}</div><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${dark}" style="width:100%;${background(dark)}"><tr><td align="center" bgcolor="${dark}" style="${background(dark)};padding:0 10px"><table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" bgcolor="${dark}" style="width:100%;max-width:600px;${background(dark)};border:5px solid ${orange};border-image:linear-gradient(${orange},${orange}) 1">${emailHeader()}${content}${emailFooter(unsubscribeUrl)}</table></td></tr></table></body></html>`;
 }
 
 function emailHeading(title: "NEW DROP" | "LATEST DROP" | "YOUR 10% OFF CODE", ruleBelow = true) {
@@ -99,10 +120,6 @@ function gbp(value: number) {
   return Number.isFinite(value) ? new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(value) : "";
 }
 
-function yellowChip(text: string, size = 11) {
-  return `<span style="display:inline-block;${background(yellow)};color:${dark};font-family:Arial,sans-serif;font-size:${size}px;font-weight:bold;letter-spacing:1px;text-transform:uppercase;padding:6px 9px;margin:0 3px 6px">${escapeHtml(text)}</span>`;
-}
-
 function itemCards(items: DropEmailItem[], rack = false) {
   const validItems = items.filter((item) => validDropItemId(item.id));
   const rows: string[] = [];
@@ -129,7 +146,7 @@ function itemCards(items: DropEmailItem[], rack = false) {
         cardCell(`${genderHtml}${categoryHtml}`, "padding:10px 9px 3px"),
         cardCell(blend(escapeHtml(title)), `padding:7px 9px 4px;color:#FFFFFF;font-family:Arial,sans-serif;font-size:15px;font-weight:bold;line-height:1.3`),
         cardCell(blend(escapeHtml(fit)), "padding:0 9px;color:#C8C8C8;font-family:Arial,sans-serif;font-size:12px;line-height:1.5"),
-        cardCell(rack ? yellowChip(price, 16) : blend(escapeHtml(price)), `padding:8px 9px 10px;color:#FFFFFF;font-family:Arial,sans-serif;font-size:20px;font-weight:bold`),
+        cardCell(rack ? textImage("price", price) : blend(escapeHtml(price)), `padding:8px 9px 10px;color:#FFFFFF;font-family:Arial,sans-serif;font-size:20px;font-weight:bold`),
         cardCell(`<a href="${itemUrl}" style="display:block;border:1px solid ${orange};${background(dark)};color:${orange};font-family:Arial,sans-serif;font-size:11px;font-weight:bold;letter-spacing:1.4px;text-align:center;text-decoration:none;padding:10px 4px">VIEW ITEM</a>`, `padding:0 9px 10px;border-bottom:1px solid ${orange}`),
       ];
     });
@@ -167,9 +184,9 @@ function bestSellerSection(best: BestSeller) {
   const photo = best.item.imageUrls?.[best.photo - 1] ?? best.item.imageUrls?.[0];
   const image = safeHttpsUrl(photo ? cdnImageUrl(photo, site) : undefined);
   const imageHtml = image ? `<tr><td bgcolor="${dark}" style="${background(dark)};padding:20px 24px 0"><a href="${itemUrl}"><img src="${escapeHtml(image)}" alt="${escapeHtml(title)}" width="542" style="display:block;width:100%;height:auto;border:0"></a></td></tr>` : "";
-  const labels = best.labels.length ? `<tr><td align="center" bgcolor="${dark}" style="${background(dark)};padding:14px 18px 0">${best.labels.map((label) => yellowChip(label)).join("")}</td></tr>` : "";
+  const labels = best.labels.length ? `<tr><td align="center" bgcolor="${dark}" style="${background(dark)};padding:14px 18px 0">${textImage("chips", best.labels.join("|"), best.labels.join(", "))}</td></tr>` : "";
   const blurb = best.blurb ? `<div style="color:#DDDDDD;font-size:15px;line-height:1.6;padding-top:8px">${blend(escapeHtml(best.blurb))}</div>` : "";
-  return `${orangeRule()}<tr><td align="center" bgcolor="${dark}" style="${background(dark)};padding:34px 20px 0;font-family:Arial,sans-serif"><div style="color:${orange};font-size:13px;font-weight:bold;letter-spacing:3px;text-transform:uppercase">Our best seller</div><div style="color:${yellow};font-family:${headlineFont};font-size:44px;font-weight:900;line-height:1.05;text-transform:uppercase;padding-top:8px">${escapeHtml(best.soldLine)}</div><div style="color:#FFFFFF;font-size:16px;padding-top:8px">${blend("Will yours be next?")}</div></td></tr>${imageHtml}${labels}<tr><td align="center" bgcolor="${dark}" style="${background(dark)};padding:10px 24px 34px;font-family:Arial,sans-serif"><div style="color:#FFFFFF;font-family:${headlineFont};font-size:28px;font-weight:900;line-height:1.1;text-transform:uppercase">${blend(escapeHtml(title))}</div>${blurb}<a href="${itemUrl}" style="display:inline-block;margin-top:20px;${background(yellow)};color:${dark};font-size:13px;font-weight:bold;letter-spacing:1.6px;text-decoration:none;padding:14px 26px">SHOP THE BEST SELLER</a></td></tr>${orangeRule()}`;
+  return `${orangeRule()}<tr><td align="center" bgcolor="${dark}" style="${background(dark)};padding:34px 20px 0;font-family:Arial,sans-serif">${textImage("eyebrow", "Our best seller")}<div style="padding-top:6px">${textImage("sold", best.soldLine)}</div><div style="color:#FFFFFF;font-size:16px;padding-top:8px">${blend("Will yours be next?")}</div></td></tr>${imageHtml}${labels}<tr><td align="center" bgcolor="${dark}" style="${background(dark)};padding:10px 24px 34px;font-family:Arial,sans-serif"><div style="color:#FFFFFF;font-family:${headlineFont};font-size:28px;font-weight:900;line-height:1.1;text-transform:uppercase">${blend(escapeHtml(title))}</div>${blurb}<div style="padding-top:16px"><a href="${itemUrl}">${textImage("btn-yellow", "Shop the best seller")}</a></div></td></tr>${orangeRule()}`;
 }
 
 export function dropEmailHtml(input: {
@@ -191,10 +208,10 @@ export function dropEmailHtml(input: {
   if (input.bestSeller) {
     const best = input.bestSeller;
     const rackPromo = promo
-      ? `<tr><td bgcolor="${dark}" style="${background(dark)};padding:10px 14px 0"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td align="center" bgcolor="${dark}" style="${background(dark)};border:2px dashed ${yellow};padding:18px;font-family:Arial,sans-serif"><div style="color:${yellow};font-family:${headlineFont};font-size:26px;font-weight:900;text-transform:uppercase">${input.promotion!.percentOff}% off with code</div><div style="color:#FFFFFF;font-size:24px;font-weight:bold;letter-spacing:4px;padding-top:6px">${blend(escapeHtml(input.promotion!.code))}</div></td></tr></table></td></tr>`
+      ? `<tr><td bgcolor="${dark}" style="${background(dark)};padding:10px 14px 0"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td align="center" bgcolor="${dark}" style="${background(dark)};border:2px dashed ${yellow};padding:18px;font-family:Arial,sans-serif">${textImage("promo", `${input.promotion!.percentOff}% off with code`)}<div style="color:#FFFFFF;font-size:24px;font-weight:bold;letter-spacing:4px;padding-top:6px">${blend(escapeHtml(input.promotion!.code))}</div></td></tr></table></td></tr>`
       : "";
-    const rack = `<tr><td align="center" bgcolor="${dark}" style="${background(dark)};padding:34px 20px 0;font-family:Arial,sans-serif"><div style="color:${orange};font-family:${headlineFont};font-size:40px;font-weight:900;line-height:1.05;text-transform:uppercase">${escapeHtml(best.rackTitle)}</div><div style="color:#AAAAAA;font-size:12px;font-weight:bold;letter-spacing:1.5px;text-transform:uppercase;padding-top:8px">${blend(escapeHtml(input.dateLine))}</div></td></tr>`;
-    const shop = `<tr><td align="center" bgcolor="${dark}" style="${background(dark)};padding:22px 14px 34px"><a href="${site}/shop" style="display:inline-block;${background(orange)};color:#FFFFFF;font-family:Arial,sans-serif;font-size:13px;font-weight:bold;letter-spacing:1.6px;text-decoration:none;padding:14px 30px">SHOP THE RACK</a></td></tr>`;
+    const rack = `<tr><td align="center" bgcolor="${dark}" style="${background(dark)};padding:34px 20px 0;font-family:Arial,sans-serif">${textImage("rack", best.rackTitle)}<div style="color:#AAAAAA;font-size:12px;font-weight:bold;letter-spacing:1.5px;text-transform:uppercase;padding-top:8px">${blend(escapeHtml(input.dateLine))}</div></td></tr>`;
+    const shop = `<tr><td align="center" bgcolor="${dark}" style="${background(dark)};padding:22px 14px 34px"><a href="${site}/shop">${textImage("btn-orange", "Shop the rack")}</a></td></tr>`;
     return emailShell(`${bestSellerSection(best)}${rack}${intro}${itemCards(input.items, true)}${rackPromo}${shop}`, input.unsubscribeUrl, best.soldLine);
   }
   const content = `${emailHeading("NEW DROP", false)}<tr><td align="center" bgcolor="${dark}" style="${background(dark)};padding:0 20px 28px;font-family:Arial,sans-serif"><div style="color:#FFFFFF;font-size:22px;font-weight:bold;line-height:1.3;text-transform:uppercase">${blend(escapeHtml(input.dateLine))}</div><div style="color:#FFFFFF;font-size:17px;padding-top:9px">${blend(`${count} ${count === 1 ? "piece" : "pieces"}`)}</div></td></tr>${promo}${intro}${itemCards(input.items)}`;
