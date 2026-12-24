@@ -12,6 +12,7 @@ import { validatePromotion } from "@/lib/server/promotions";
 
 import { productUnavailable } from "@/lib/listing-schedule";
 import { HEARD_FROM_OPTIONS } from "@/lib/traffic-source";
+import { checkoutReturnPath } from "@/lib/checkout-session";
 
 const MAX_ITEMS = 8;
 
@@ -79,8 +80,8 @@ export async function POST(req: Request) {
     const discountApplied = promotion.valid;
     const percentOff = promotion.valid ? promotion.percentOff : 0;
     const itemPrices = discountedPrices(products.map((product) => product.price), percentOff);
-    const subtotal = itemPrices.reduce((sum, price) => sum + price, 0);
-    const postage = calculatePostage(originalSubtotal, safeCountry);
+    const subtotal = Number(itemPrices.reduce((sum, price) => sum + price, 0).toFixed(2));
+    const postage = calculatePostage(subtotal, safeCountry);
     const postagePence = Math.round(postage * 100);
     const session = await stripe.checkout.sessions.create({
       payment_method_types: ["card"],
@@ -131,10 +132,10 @@ export async function POST(req: Request) {
         came_from: safeCameFrom,
       },
       success_url: `${base}/order-confirmation?session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${base}/?order=cancelled`,
+      cancel_url: `${base}${checkoutReturnPath(requestedIds[0], Array.isArray(itemIds))}`,
     });
 
-    return NextResponse.json({ url: session.url });
+    return NextResponse.json({ url: session.url, sessionId: session.id });
   } catch (error) {
     console.error("Stripe Checkout Session error:", error);
     if (reservationToken) {

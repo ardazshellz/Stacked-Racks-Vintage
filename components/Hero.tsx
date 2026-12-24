@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { FREE_SHIPPING_THRESHOLD } from "@/lib/shipping";
 
 interface Stats { followers: number; sales: number; live: boolean }
 
@@ -91,7 +92,7 @@ export default function Hero() {
           </h1>
 
           <p className="animate-fade-in-up-delay-2 mt-6 max-w-[46ch] text-[#D8D2C7] text-base sm:text-lg leading-relaxed">
-            Unique &amp; rare football shirts, band tees, workwear and sports jerseys. New pieces are added weekly, and free UK shipping kicks in over £50.
+            Unique &amp; rare football shirts, band tees, workwear and sports jerseys. New pieces are added weekly, and free UK shipping kicks in from £{FREE_SHIPPING_THRESHOLD}.
           </p>
 
           {/* CTAs */}
@@ -140,7 +141,7 @@ export default function Hero() {
             <div className="mt-2 font-plexmono text-[12px] tracking-[0.06em] uppercase text-white">Sales</div>
           </a>
           <a
-            href="https://www.vinted.co.uk/member/59714764-stackedracks"
+            href="https://instagram.com/stacked_racks_vintage"
             target="_blank"
             rel="noopener noreferrer"
             className="block p-5 sm:p-6 border-l border-white/20 hover:bg-white/[0.03] transition-colors"
@@ -149,7 +150,7 @@ export default function Hero() {
               {fmtNum(stats.followers)}
             </div>
             <div className="mt-2 font-plexmono text-[12px] tracking-[0.06em] uppercase text-white">
-              Followers{stats.live && " ↑"}
+              Instagram followers{stats.live && " ↑"}
             </div>
           </a>
           <a
@@ -159,7 +160,7 @@ export default function Hero() {
             className="col-span-2 flex items-center gap-3 border-t border-white/20 px-5 sm:px-6 py-3.5 font-plexmono text-[12px] tracking-[0.06em] uppercase text-white hover:bg-white/[0.03] transition-colors"
           >
             <span aria-hidden="true" className="text-[#F5C300] tracking-[0.2em] text-sm">★★★★★</span>
-            <span>2,500+ reviews on Vinted · rated 4.8</span>
+            <span>See customer reviews on Vinted · rated 4.8</span>
           </a>
         </div>
       </div>

@@ -1,25 +1,36 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { calculatePostage, EUROPE_POSTAGE, FREE_SHIPPING_THRESHOLD, shippingZone, STANDARD_POSTAGE, WORLD_POSTAGE } from "../lib/shipping.ts";
+import { buyButtonDeliveryText, calculatePostage, EUROPE_POSTAGE, FREE_SHIPPING_THRESHOLD, shippingZone, STANDARD_POSTAGE, WORLD_POSTAGE } from "../lib/shipping.ts";
 import { productPath, productSlug } from "../lib/product-url.ts";
 import { correctMarketingText, discountedPrices, generateCampaignDraft, normalizePromotionCode } from "../lib/promotions.ts";
 import { productGenderLabel, productMatchesGender, productMatchesSize, productSizeLabel, publicProduct, railPicks, websiteProductTitle, type Product } from "../lib/products.ts";
 
-test("postage is charged below £50", () => {
-  assert.equal(calculatePostage(FREE_SHIPPING_THRESHOLD - 0.01), STANDARD_POSTAGE);
+test("UK postage switches exactly at £45, based on the discounted subtotal", () => {
+  assert.equal(FREE_SHIPPING_THRESHOLD, 45);
+  assert.equal(calculatePostage(44.99), STANDARD_POSTAGE);
+  assert.equal(calculatePostage(45), 0);
+  assert.equal(calculatePostage(120), 0);
+  assert.equal(calculatePostage(discountedPrices([45], 10).reduce((sum, price) => sum + price, 0)), STANDARD_POSTAGE);
 });
 
-test("postage is free at and above £50", () => {
-  assert.equal(calculatePostage(50), 0);
-  assert.equal(calculatePostage(120), 0);
+test("per-item rounded discounts determine the delivery threshold", () => {
+  const discountedSubtotal = discountedPrices([13, 37], 10).reduce((sum, price) => sum + price, 0);
+  assert.deepEqual(discountedPrices([13, 37], 10), [11.7, 33.3]);
+  assert.equal(discountedSubtotal, 45);
+  assert.equal(calculatePostage(discountedSubtotal), 0);
 });
 
 test("international postage is charged by zone and never free", () => {
-  assert.equal(calculatePostage(45, "France"), EUROPE_POSTAGE);
-  assert.equal(calculatePostage(120, "Norway"), EUROPE_POSTAGE);
-  assert.equal(calculatePostage(45, "Israel"), WORLD_POSTAGE);
-  assert.equal(calculatePostage(120, "United Kingdom"), 0);
+  assert.equal(calculatePostage(44.99, "France"), EUROPE_POSTAGE);
+  assert.equal(calculatePostage(45, "Norway"), EUROPE_POSTAGE);
+  assert.equal(calculatePostage(120, "Israel"), WORLD_POSTAGE);
+  assert.equal(calculatePostage(45, "United Kingdom"), 0);
   assert.equal(shippingZone("Narnia"), null);
+});
+
+test("product buy button delivery line matches its UK price", () => {
+  assert.equal(buyButtonDeliveryText(44.99), "£3.99 tracked UK delivery, free from £45. 14-day returns.");
+  assert.equal(buyButtonDeliveryText(45), "Free tracked UK delivery. 14-day returns.");
 });
 
 test("product URLs are readable and stable", () => {

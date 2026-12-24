@@ -74,7 +74,7 @@ export async function POST(req: Request) {
             to: process.env.OWNER_EMAIL ?? gmailUser,
             subject: `Unfinished checkout — ${details.items[0] ?? "item"} · not paid`,
             html: `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;background:#0a0a0a;color:#fff;padding:32px">
-              <h1 style="color:#F5C300">Checkout not completed</h1><p>Someone started checkout but did not pay within 30 minutes. No money was taken and the item is back on sale.</p>
+              <h1 style="color:#F5C300">Checkout not completed</h1><p>Someone started checkout but went back or did not finish paying. No money was taken, and the item should be back on sale.</p>
               <p>${details.items.map(escapeHtml).join("<br>")}</p><p><strong>Total:</strong> £${details.total.toFixed(2)}</p>
               <p><strong>Name:</strong> ${escapeHtml(details.customer_name)}<br><strong>Email:</strong> ${escapeHtml(details.customer_email)}<br><strong>Phone:</strong> ${escapeHtml(details.customer_phone)}</p></div>`,
           });

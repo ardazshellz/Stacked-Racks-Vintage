@@ -1,6 +1,7 @@
 import { productGenderLabel, websiteProductTitle, type Product } from "./products.ts";
 import { cdnImageUrl } from "./image-cdn.ts";
 import { calloutParam, type Callout } from "./email-callout.ts";
+import { FREE_SHIPPING_THRESHOLD } from "./shipping.ts";
 
 const site = "https://stackedracksvintage.co.uk";
 const dark = "#0A0A0A";
@@ -82,7 +83,7 @@ function emailFooter(unsubscribeUrl: string, rule = true) {
   const unsubscribeHtml = unsubscribe
     ? ` <a href="${escapeHtml(unsubscribe)}" style="color:#AAAAAA;text-decoration:underline">Unsubscribe</a>.`
     : "";
-  return `${rule ? orangeRule() : ""}<tr><td align="center" bgcolor="${dark}" style="${background(dark)};padding:${rule ? 24 : 16}px 18px 32px;color:#C8C8C8;font-family:Arial,sans-serif;font-size:14px;line-height:1.7">${blend("Free UK delivery over £50")}<div style="padding-top:10px"><a href="${site}/shop" style="color:${orange};font-weight:bold;text-decoration:none">Shop the latest drop →</a></div><div style="padding-top:26px"><img src="${site}/email/stacked-racks-vintage.png" alt="STACKED RACKS VINTAGE" width="231" style="display:block;width:100%;max-width:231px;height:auto;border:0;margin:0 auto"></div><div style="color:#AAAAAA">${blend("London, UK")}</div><div><a href="mailto:stackedracksvintage@gmail.com" style="color:#FFFFFF;text-decoration:none">${blend("stackedracksvintage@gmail.com", true)}</a></div><div><a href="https://www.vinted.co.uk/member/59714764-stackedracks" style="color:${orange};text-decoration:none">Shop on Vinted →</a></div><div style="padding-top:28px;color:#AAAAAA;font-size:12px">${blend(`You are receiving this because you joined the Stacked Racks email list.${unsubscribeHtml}`)}</div></td></tr>`;
+  return `${rule ? orangeRule() : ""}<tr><td align="center" bgcolor="${dark}" style="${background(dark)};padding:${rule ? 24 : 16}px 18px 32px;color:#C8C8C8;font-family:Arial,sans-serif;font-size:14px;line-height:1.7">${blend(`Free UK delivery from £${FREE_SHIPPING_THRESHOLD}`)}<div style="padding-top:10px"><a href="${site}/shop" style="color:${orange};font-weight:bold;text-decoration:none">Shop the latest drop →</a></div><div style="padding-top:26px"><img src="${site}/email/stacked-racks-vintage.png" alt="STACKED RACKS VINTAGE" width="231" style="display:block;width:100%;max-width:231px;height:auto;border:0;margin:0 auto"></div><div style="color:#AAAAAA">${blend("London, UK")}</div><div><a href="mailto:stackedracksvintage@gmail.com" style="color:#FFFFFF;text-decoration:none">${blend("stackedracksvintage@gmail.com", true)}</a></div><div><a href="https://www.vinted.co.uk/member/59714764-stackedracks" style="color:${orange};text-decoration:none">Shop on Vinted →</a></div><div style="padding-top:28px;color:#AAAAAA;font-size:12px">${blend(`You are receiving this because you joined the Stacked Racks email list.${unsubscribeHtml}`)}</div></td></tr>`;
 }
 
 function emailShell(content: string, unsubscribeUrl: string, previewText = "", rules = true) {

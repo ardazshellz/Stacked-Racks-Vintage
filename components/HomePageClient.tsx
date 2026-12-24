@@ -16,7 +16,8 @@ import { Product } from "@/lib/products";
 import Footer from "@/components/Footer";
 import SortButtons, { type SortBy } from "@/components/SortButtons";
 import { useRouter } from "next/navigation";
-import { clearCart } from "@/lib/cart";
+import { productMatchesSearch } from "@/lib/product-search";
+import { EUROPE_POSTAGE, WORLD_POSTAGE } from "@/lib/shipping";
 
 function toggle<T>(arr: T[], val: T): T[] {
   return arr.includes(val) ? arr.filter((x) => x !== val) : [...arr, val];
@@ -43,7 +44,7 @@ const FAQ_ITEMS = [
   },
   {
     q: "Do you ship internationally?",
-    a: "Yes, we ship internationally. Shipping costs and delivery times vary by destination — message us on Instagram before ordering and we'll confirm the rate for you.",
+    a: `We ship to selected overseas destinations. Tracked delivery is £${EUROPE_POSTAGE} to supported European countries and £${WORLD_POSTAGE} to supported destinations elsewhere. The available countries are shown at checkout; we do not yet serve every country.`,
   },
   {
     q: "Do you accept offers or negotiate on price?",
@@ -127,7 +128,6 @@ export default function HomePageClient({ initialProducts }: { initialProducts: P
     const p = new URLSearchParams(window.location.search);
     const s = p.get("order");
     if (s === "success" || s === "cancelled") {
-      if (s === "success") clearCart();
       window.history.replaceState({}, "", window.location.pathname);
       const timer = window.setTimeout(() => setOrderStatus(s), 0);
       return () => window.clearTimeout(timer);
@@ -175,11 +175,7 @@ export default function HomePageClient({ initialProducts }: { initialProducts: P
     const catMatch = selectedCategories.length === 0 || selectedCategories.includes(p.category);
     const fitMatch = selectedFits.length === 0 || selectedFits.includes(p.fit);
     const eraMatch = selectedEras.length === 0 || selectedEras.includes(p.era);
-    const searchMatch =
-      !searchQuery ||
-      p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      p.brand.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      p.size.toLowerCase().includes(searchQuery.toLowerCase());
+    const searchMatch = productMatchesSearch(p, searchQuery);
     return genderMatch && sizeMatch && brandMatch && catMatch && fitMatch && eraMatch && searchMatch;
   }).sort((a, b) => {
     if (sortBy === "price-low") return a.price - b.price;
@@ -410,7 +406,7 @@ export default function HomePageClient({ initialProducts }: { initialProducts: P
       {orderStatus === "cancelled" && (
         <div className="fixed top-[92px] left-0 right-0 z-50 bg-[#1a0a0a] border-b border-red-500/20 px-4 py-3">
           <div className="max-w-7xl mx-auto flex items-center justify-between">
-            <p className="text-[#aaa] text-sm">Payment cancelled — your item is still available.</p>
+            <p className="text-[#aaa] text-sm">Payment cancelled. Return to checkout to try again.</p>
             <button onClick={() => setOrderStatus(null)} className="text-[#8a8a8a] hover:text-white text-xs ml-4">✕</button>
           </div>
         </div>

@@ -84,7 +84,7 @@ test("drop email uses the reference colours, layout and item details", () => {
   assert.match(html, /SUNDAY 4 OCTOBER/);
   assert.match(html, /1 piece/);
   assert.match(html, /£45\.00/);
-  assert.match(html, /Free UK delivery over £50/);
+  assert.match(html, /Free UK delivery from £45/);
   assert.match(html, /href="https:\/\/stackedracksvintage\.co\.uk\/shop"/);
 });
 
