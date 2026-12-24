@@ -5,13 +5,13 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: { "/email/t": ["./assets/BigShoulders-Black.ttf"], "/email/callout": ["./assets/Poppins-SemiBold.ttf"] },
   images: {
     // The Hobby plan's image-optimisation quota ran out (Nov 2026): new photos returned 402 and showed as broken.
-    // A custom loader skips Vercel's optimiser and points product photos at the CDN-cached /img/ path (lib/image-cdn.ts).
+    // A custom loader skips Vercel's optimiser and points product photos at bounded WebP copies (lib/image-cdn.ts).
     loader: "custom",
     loaderFile: "./lib/image-cdn.ts",
     remotePatterns: [
       {
         protocol: "https",
-        hostname: "**.supabase.co",
+        hostname: "hrtkcjpiglepsejntpnj.supabase.co",
         pathname: "/storage/v1/object/public/product-images/**",
       },
     ],

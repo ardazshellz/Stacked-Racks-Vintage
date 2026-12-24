@@ -1,5 +1,5 @@
 export const STANDARD_POSTAGE = 3.99;
-export const FREE_SHIPPING_THRESHOLD = 50;
+export const FREE_SHIPPING_THRESHOLD = 45;
 // Royal Mail International Tracked, small parcel up to 2kg (checked Dec 2026):
 // Europe £9.95–£16.05, rest of world £20.20–£29.90. Flat zone prices cover the dearest country in each zone.
 export const EUROPE_POSTAGE = 16;
@@ -27,11 +27,12 @@ export function shippingZone(country: string = UK): "uk" | "europe" | "world" | 
   return null;
 }
 
+// Pass the item subtotal after any discounts, rounded per item in discountedPrices.
 export function calculatePostage(subtotal: number, country: string = UK) {
   const zone = shippingZone(country);
   if (zone === "europe") return EUROPE_POSTAGE;
   if (zone === "world") return WORLD_POSTAGE;
-  return subtotal >= FREE_SHIPPING_THRESHOLD ? 0 : STANDARD_POSTAGE;
+  return Math.round(subtotal * 100) >= FREE_SHIPPING_THRESHOLD * 100 ? 0 : STANDARD_POSTAGE;
 }
 
 export function postageLabel(country: string = UK) {
@@ -40,4 +41,10 @@ export function postageLabel(country: string = UK) {
 
 export function qualifiesForFreeShipping(subtotal: number) {
   return calculatePostage(subtotal) === 0;
+}
+
+export function buyButtonDeliveryText(price: number) {
+  return qualifiesForFreeShipping(price)
+    ? "Free tracked UK delivery. 14-day returns."
+    : `£${STANDARD_POSTAGE.toFixed(2)} tracked UK delivery, free from £${FREE_SHIPPING_THRESHOLD}. 14-day returns.`;
 }

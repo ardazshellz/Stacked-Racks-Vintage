@@ -1,5 +1,6 @@
 import { getPublicProducts } from "@/lib/server/catalog";
 import { productPath } from "@/lib/product-url";
+import { calculatePostage } from "@/lib/shipping";
 
 export const dynamic = "force-dynamic";
 
@@ -18,6 +19,7 @@ export async function GET() {
     <g:image_link>${xml(product.imageUrls?.[0] ?? `${baseUrl}/hero-rail.jpg`)}</g:image_link>
     <g:availability>${product.stock > 0 ? "in_stock" : "out_of_stock"}</g:availability>
     <g:price>${product.price.toFixed(2)} GBP</g:price>
+    <g:shipping><g:country>GB</g:country><g:price>${calculatePostage(product.price).toFixed(2)} GBP</g:price></g:shipping>
     <g:condition>used</g:condition>
     <g:brand>${xml(product.brand)}</g:brand>
     <g:identifier_exists>no</g:identifier_exists>

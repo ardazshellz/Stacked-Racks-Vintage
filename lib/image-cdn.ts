@@ -1,15 +1,29 @@
-// Product photos are served through Vercel's CDN at /img/... (see the rewrite in vercel.json) instead of straight from Supabase.
-// Supabase answers "private, no-cache", so every page view re-downloaded full-size photos and blew the free plan's 5 GB egress.
-// Upload paths are unique and never overwritten (upsert: false), so the CDN can keep each photo for a year.
-const PUBLIC_PATH = "/storage/v1/object/public/product-images/";
+// Uploaded product paths are unique, so the existing /img route can cache originals.
+// Keep cdnImageUrl for emails and feeds, which need the full photo.
+export const PRODUCT_IMAGE_ORIGIN = "https://hrtkcjpiglepsejntpnj.supabase.co";
+export const PRODUCT_IMAGE_PATH = "/storage/v1/object/public/product-images/";
 
-export function cdnImageUrl(src: string, base = ""): string {
-  const at = src.indexOf(PUBLIC_PATH);
-  if (at < 0 || !/^https:\/\/[a-z0-9-]+\.supabase\.co\//.test(src)) return src;
-  return `${base}/img/${src.slice(at + PUBLIC_PATH.length)}`;
+export function productImagePath(src: string): string | null {
+  const prefix = PRODUCT_IMAGE_ORIGIN + PRODUCT_IMAGE_PATH;
+  if (!src.startsWith(prefix)) return null;
+  const path = src.slice(prefix.length);
+  // Check raw text before URL parsing, since URL normalises dot segments.
+  if (!path || path.length > 512 || path.split("/").length > 8 || !path.split("/").every((part) => part.length <= 128 && /^[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*$/.test(part))) return null;
+  let url: URL;
+  try { url = new URL(src); } catch { return null; }
+  return url.href === src && url.origin === PRODUCT_IMAGE_ORIGIN ? path : null;
 }
 
-// next/image custom loader. Width is ignored: photos are already resized at upload and Vercel's optimiser quota is used up.
-export default function imageLoader({ src }: { src: string; width: number; quality?: number }): string {
-  return cdnImageUrl(src);
+export function cdnImageUrl(src: string, base = ""): string {
+  const path = productImagePath(src);
+  return path ? `${base}/img/${path}` : src;
+}
+
+export function smallImageUrl(src: string, width: number): string {
+  const path = productImagePath(src);
+  return path ? `/img-small/${path}?w=${width <= 400 ? 400 : 800}` : src;
+}
+
+export default function imageLoader({ src, width }: { src: string; width: number; quality?: number }): string {
+  return smallImageUrl(src, width);
 }

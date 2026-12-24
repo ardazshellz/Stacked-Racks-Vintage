@@ -12,6 +12,7 @@ import Footer from "@/components/Footer";
 import CustomerReviews from "@/components/CustomerReviews";
 import { SECTIONS } from "@/components/SectionBoxes";
 import SortButtons, { type SortBy } from "@/components/SortButtons";
+import { productMatchesSearch } from "@/lib/product-search";
 
 // ─── Sidebar ──────────────────────────────────────────────────────────────────
 
@@ -280,9 +281,7 @@ function ShopContent({ initialProducts }: { initialProducts: Product[] }) {
     const brandMatch = selectedBrands.length === 0 || selectedBrands.includes(p.brand);
     const catMatch = selectedCategories.length === 0 || selectedCategories.includes(p.category);
     const fitMatch = selectedFits.length === 0 || selectedFits.includes(p.fit);
-    const normalizedSearch = searchQuery.trim().toLowerCase();
-    const searchMatch = !normalizedSearch || [p.name, p.brand, p.size, p.category, p.era]
-      .some((value) => value.toLowerCase().includes(normalizedSearch));
+    const searchMatch = productMatchesSearch(p, searchQuery);
     return genderMatch && sizeMatch && brandMatch && catMatch && fitMatch && searchMatch;
   }).sort((a, b) => {
     if (sortBy === "price-low") return a.price - b.price;

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { EUROPE_POSTAGE, FREE_SHIPPING_THRESHOLD, STANDARD_POSTAGE, WORLD_POSTAGE } from "@/lib/shipping";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 
@@ -51,7 +52,7 @@ export default function TermsPage() {
           <Section title="3. Pricing & Payment">
             <p>All prices are displayed in GBP (£). Prices shown are final and inclusive of all applicable taxes.</p>
             <p>Payment is processed securely via Stripe. We accept major credit and debit cards. We do not store your card details.</p>
-            <p>A flat postage fee applies per order (displayed at checkout). International orders may be available — contact us via Instagram before ordering.</p>
+            <p>Tracked UK delivery is £{STANDARD_POSTAGE.toFixed(2)} per order, free from £{FREE_SHIPPING_THRESHOLD} after discounts. Tracked delivery to supported European countries is £{EUROPE_POSTAGE}; to supported destinations elsewhere it is £{WORLD_POSTAGE}. Available countries and final postage are shown at checkout.</p>
           </Section>
 
           <Section title="4. Shipping">
