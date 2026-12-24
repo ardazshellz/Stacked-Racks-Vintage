@@ -86,7 +86,7 @@ function CheckoutContent() {
           }
           if (result.status !== "missing" && (!response?.ok || result.released !== true)) throw new Error(result.error ?? "We could not close the previous payment safely. Please retry before paying again.");
           if (sessionStorage.getItem(PENDING_CHECKOUT_KEY) === pending) sessionStorage.removeItem(PENDING_CHECKOUT_KEY);
-          if (active) setPaymentMessage(result.status === "missing" ? "We could not find your previous payment session. If a payment went through, check your receipt before trying again." : "Your previous payment session was closed and its reservation released.");
+          if (active) setPaymentMessage(result.status === "missing" ? "We could not find your previous payment session. If a payment went through, check your receipt before trying again." : "Payment cancelled. You have not been charged.");
         } else if (active && cancelled) {
           setPaymentMessage("You returned from payment. If a payment went through, check your receipt before trying again.");
         }
