@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { SMALL_PHOTO_MAX_BYTES, SMALL_PHOTO_MAX_OUTPUT_BYTES, smallPhotoPath, smallPhotoResponse } from "../lib/small-photo.ts";
+import { SMALL_PHOTO_MAX_BYTES, SMALL_PHOTO_MAX_OUTPUT_BYTES, smallPhotoPath, smallPhotoResponse, smallPhotoWidth } from "../lib/small-photo.ts";
 
 const path = "2026-12-06/abc.jpg";
 const okFetch = (body: Uint8Array = new Uint8Array([1, 2, 3]), headers = {}) =>
@@ -75,4 +75,18 @@ test("fetch rejects redirects, and output cannot exceed its bound", async () => 
   const tooLarge = await smallPhotoResponse(path, 400, okFetch(), async () => Buffer.alloc(SMALL_PHOTO_MAX_OUTPUT_BYTES + 1));
   assert.equal(tooLarge.status, 302);
   assert.equal(tooLarge.headers.get("cache-control"), "no-store");
+});
+
+test("only the two exact size queries are accepted", () => {
+  assert.equal(smallPhotoWidth("?w=400"), "400");
+  assert.equal(smallPhotoWidth("?w=800"), "800");
+  for (const search of ["", "?w=401", "?w=400&x=1", "?x=1&w=400", "?w=400&w=800", "?w=%3400"]) assert.equal(smallPhotoWidth(search), null, search);
+});
+
+test("a missing photo is cached briefly, an outage is not", async () => {
+  for (const [status, cache] of [[400, /s-maxage=300/], [404, /s-maxage=300/], [500, /^no-store$/]] as const) {
+    const response = await smallPhotoResponse(path, 400, (async () => new Response("x", { status })) as typeof fetch, resize);
+    assert.equal(response.status, 302);
+    assert.match(response.headers.get("cache-control") ?? "", cache);
+  }
 });

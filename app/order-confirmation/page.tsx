@@ -17,6 +17,7 @@ export default async function OrderConfirmationPage({ searchParams }: { searchPa
   let total = 0;
   let itemNames: string[] = [];
   let orderId = "";
+  let itemIds = ""; // Comma-joined so the client effect gets a stable value.
 
   if (sessionId && stripeKey) {
     try {
@@ -24,6 +25,7 @@ export default async function OrderConfirmationPage({ searchParams }: { searchPa
       paid = session.payment_status === "paid";
       total = Number(session.amount_total ?? 0) / 100;
       orderId = `SR-${session.id.slice(-12).toUpperCase()}`;
+      itemIds = String(JSON.parse(session.metadata?.item_ids ?? "[]"));
       itemNames = JSON.parse(session.metadata?.item_names ?? "[]");
       if (!Array.isArray(itemNames)) itemNames = [];
     } catch (error) {
@@ -36,7 +38,7 @@ export default async function OrderConfirmationPage({ searchParams }: { searchPa
     <div className="mt-[92px] flex-1 flex items-center justify-center px-4 py-12">
       <section className="w-full max-w-xl bg-[#111] border border-white/10 p-6 sm:p-9 text-center">
         {paid ? <>
-          <OrderConfirmationClient orderId={orderId} total={total} itemCount={itemNames.length} />
+          <OrderConfirmationClient sessionId={sessionId ?? ""} itemIds={itemIds} orderId={orderId} total={total} itemCount={itemNames.length} />
           <div className="w-16 h-16 mx-auto mb-6 border border-emerald-500/30 bg-emerald-500/10 text-emerald-300 flex items-center justify-center text-3xl">✓</div>
           <p className="text-emerald-300 text-xs font-black tracking-[0.2em] uppercase mb-3">Payment successful</p>
           <h1 className="text-3xl font-black mb-3" style={{ fontFamily: "var(--font-playfair-display), serif" }}>Your order is confirmed</h1>

@@ -117,3 +117,13 @@ test("cancel URLs keep single-item or basket checkout context", () => {
   assert.equal(checkoutReturnPath("a-product", false), "/checkout?item=a-product&order=cancelled");
   assert.equal(checkoutReturnPath("a-product", true), "/checkout?cart=true&order=cancelled");
 });
+
+test("only Stripe's definite not-found resets a stored session", async () => {
+  const fail = (code: string) => async () => { throw Object.assign(new Error("Stripe"), { code }); };
+  const missing = setup("open", { retrieveSession: fail("resource_missing") });
+  const response = await missing.handler(request());
+  assert.equal(response.status, 404);
+  assert.deepEqual(await response.json(), { status: "missing", released: false });
+  assert.deepEqual(missing.calls, []);
+  assert.equal((await setup("open", { retrieveSession: fail("api_connection_error") }).handler(request())).status, 503);
+});

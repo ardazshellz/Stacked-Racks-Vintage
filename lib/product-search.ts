@@ -8,6 +8,7 @@ function normalise(value: string): string {
     .replace(/[\u0027\u2019\u2018]/g, "")
     .replace(/[\p{P}\p{S}]+/gu, " ")
     .toLowerCase()
+    .replace(/\b(?:tees?|t ?shirts?)\b/g, "t shirt")
     .replace(/\s+/g, " ")
     .trim();
 }

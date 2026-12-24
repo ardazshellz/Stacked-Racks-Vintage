@@ -28,8 +28,13 @@ export function addCartItem(id: string | number): "added" | "exists" | "full" {
   return "added";
 }
 
+export function removeCartItems(ids: (string | number)[]) {
+  const removed = new Set(ids.map(String));
+  saveCart(getCartIds().filter((itemId) => !removed.has(itemId)));
+}
+
 export function removeCartItem(id: string | number) {
-  saveCart(getCartIds().filter((itemId) => itemId !== String(id)));
+  removeCartItems([id]);
 }
 
 export function clearCart() {

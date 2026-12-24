@@ -19,6 +19,7 @@ function json(body: object, status = 200) {
 }
 
 const complete = () => json({ status: "complete", released: false }, 409);
+const missing = () => json({ status: "missing", released: false }, 404);
 const unavailable = () => json({ released: false, error: "We could not close the previous payment safely. Please retry before paying again." }, 503);
 
 // The route and mocked tests run this same handler; only external services are injected.
@@ -36,7 +37,14 @@ export function createCancelCheckoutHandler(deps: Dependencies) {
 
     try {
       if (!(await deps.withinRateLimit(req))) return json({ released: false, error: "Please wait before retrying." }, 429);
-      let session = await deps.retrieveSession(sessionId);
+      let session: Session;
+      try {
+        session = await deps.retrieveSession(sessionId);
+      } catch (error) {
+        // Only Stripe's definite "no such session" lets the browser forget the id. Outages do not.
+        if ((error as { code?: string } | null)?.code === "resource_missing") return missing();
+        throw error;
+      }
       if (session.id !== sessionId) return unavailable();
       if (session.status === "complete") return complete();
       if (session.status === "open") {

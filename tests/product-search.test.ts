@@ -38,3 +38,9 @@ test("short aliases are whole words and include stocked brands", () => {
   assert.equal(productMatchesSearch(stoney, "stoney jacket"), true);
   assert.equal(productMatchesSearch(ralph, "grl polo"), false);
 });
+
+test("tee, t-shirt and tshirt find the same items", () => {
+  const harley = item("Harley Davidson Eagle T-Shirt", "Harley Davidson");
+  for (const query of ["harley tee", "harley tshirt", "harley t-shirts"]) assert.equal(productMatchesSearch(harley, query), true, query);
+  assert.equal(productMatchesSearch(item("Nike Spellout Tee", "Nike"), "nike t-shirt"), true);
+});

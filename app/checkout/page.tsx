@@ -72,21 +72,21 @@ function CheckoutContent() {
       try {
         const pending = sessionStorage.getItem(PENDING_CHECKOUT_KEY);
         if (pending) {
-          if (!validCheckoutSessionId(pending)) throw new Error("Could not identify the previous payment. Please contact us before paying again.");
-          const response = await fetch("/api/cancel-checkout", {
+          // A malformed id cannot name a payment, so it is treated like one Stripe does not know.
+          const response = validCheckoutSessionId(pending) ? await fetch("/api/cancel-checkout", {
             method: "POST", headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ sessionId: pending }), signal: AbortSignal.timeout(30_000),
-          });
-          const result = await response.json();
+          }) : null;
+          const result = response ? await response.json() : { status: "missing" };
           if (!active) return;
           if (result.status === "complete") {
-            if (sessionStorage.getItem(PENDING_CHECKOUT_KEY) === pending) sessionStorage.removeItem(PENDING_CHECKOUT_KEY);
-            if (active) router.replace(`/order-confirmation?session_id=${encodeURIComponent(pending)}`);
+            // Complete is not always paid: the confirmation page forgets the id once payment is verified.
+            router.replace(`/order-confirmation?session_id=${encodeURIComponent(pending)}`);
             return;
           }
-          if (!response.ok || result.released !== true) throw new Error(result.error ?? "We could not close the previous payment safely. Please retry before paying again.");
+          if (result.status !== "missing" && (!response?.ok || result.released !== true)) throw new Error(result.error ?? "We could not close the previous payment safely. Please retry before paying again.");
           if (sessionStorage.getItem(PENDING_CHECKOUT_KEY) === pending) sessionStorage.removeItem(PENDING_CHECKOUT_KEY);
-          if (active) setPaymentMessage("Your previous payment session was closed and its reservation released.");
+          if (active) setPaymentMessage(result.status === "missing" ? "We could not find your previous payment session. If a payment went through, check your receipt before trying again." : "Your previous payment session was closed and its reservation released.");
         } else if (active && cancelled) {
           setPaymentMessage("You returned from payment. If a payment went through, check your receipt before trying again.");
         }

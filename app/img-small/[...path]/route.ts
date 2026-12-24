@@ -1,10 +1,10 @@
 import sharp from "sharp";
-import { smallPhotoPath, smallPhotoResponse } from "@/lib/small-photo";
+import { smallPhotoPath, smallPhotoResponse, smallPhotoWidth } from "@/lib/small-photo";
 
 export const runtime = "nodejs";
 
 export async function GET(request: Request, { params }: { params: Promise<{ path: string[] }> }) {
-  const widthParam = new URL(request.url).searchParams.get("w");
+  const widthParam = smallPhotoWidth(new URL(request.url).search);
   const path = smallPhotoPath((await params).path, widthParam);
   if (!path) return new Response("Not found", { status: 404 });
   const width = Number(widthParam) as 400 | 800;
