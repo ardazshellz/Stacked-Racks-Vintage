@@ -1,8 +1,12 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-export const HOLD_MS = 30 * 60 * 1000;
-// Cover request latency and clock skew around reserved_until - the original 30m hold.
-const SESSION_WINDOW_SECONDS = 5 * 60;
+// Stripe refuses an expiry under 30 minutes from session creation. The extra 3 minutes
+// cover stock claims, the discount check and clock drift before Stripe sees the request.
+export const HOLD_MS = 33 * 60 * 1000;
+// reserved_until is also the Stripe expiry, and Stripe allows at most 24 hours between
+// creation and expiry. Searching that whole day finds the session whatever our clock said.
+const MAX_SESSION_LIFE_SECONDS = 24 * 60 * 60;
+const ROUNDING_SECONDS = 5 * 60;
 export const PURCHASE_CONFLICT = "One of these items is being purchased by another customer";
 
 export type ReservationProduct = {
@@ -56,15 +60,15 @@ async function checkOldSessions<Row extends ReservationProduct>(rows: Row[], dep
   for (const row of rows) {
     if (!row.reservation_token) continue;
     if (!row.reserved_until) throw new CheckoutReservationError(503);
-    const created = Math.floor((Date.parse(row.reserved_until) - HOLD_MS) / 1000);
+    const deadline = Math.floor(Date.parse(row.reserved_until) / 1000);
     const times = tokens.get(row.reservation_token) ?? [];
-    times.push(created);
+    times.push(deadline);
     tokens.set(row.reservation_token, times);
   }
   for (const [token, times] of tokens) {
     const created = {
-      gte: Math.min(...times) - SESSION_WINDOW_SECONDS,
-      lte: Math.max(...times) + SESSION_WINDOW_SECONDS,
+      gte: Math.min(...times) - MAX_SESSION_LIFE_SECONDS - ROUNDING_SECONDS,
+      lte: Math.max(...times) + ROUNDING_SECONDS,
     };
     let cursor: string | undefined;
     const cursors = new Set<string>();

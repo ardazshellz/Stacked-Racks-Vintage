@@ -19,7 +19,7 @@ const page = (status?: "complete" | "open" | "expired" | null): SessionPage => (
   data: status === undefined ? [] : [{ id: "cs_test_dummy_session_000001", status, metadata: { reservation_token: oldToken } }], has_more: false,
 });
 
-function setup(rows = [held()], now = started + 31 * 60_000) {
+function setup(rows = [held()], now = started + 34 * 60_000) {
   const products = new Map(rows.map((row) => [row.id, { ...row }]));
   const calls: string[] = [];
   const queries: SessionQuery[] = [];
@@ -47,7 +47,7 @@ async function rejectsStatus(promise: Promise<unknown>, status: number) {
   await assert.rejects(promise, (error) => error instanceof CheckoutReservationError && error.status === status);
 }
 
-for (const minutes of [31, 25 * 60]) {
+for (const minutes of [34, 25 * 60]) {
   test(`A pays at minute 29, delayed webhook: B is refused at minute ${minutes}`, async () => {
     const f = setup([held()], started + minutes * 60_000);
     // Stock has not yet been changed by A's webhook; Stripe already has payment.
@@ -55,9 +55,28 @@ for (const minutes of [31, 25 * 60]) {
     await rejectsStatus(f.reserve(), 409);
     assert.deepEqual(f.products.get(item1), held());
     assert.deepEqual(f.calls, []);
-    assert.deepEqual(f.queries[0], { created: { gte: started / 1000 - 300, lte: started / 1000 + 300 }, limit: 100 });
+    assert.deepEqual(f.queries[0], { created: { gte: Date.parse(deadline) / 1000 - 86_400 - 300, lte: Date.parse(deadline) / 1000 + 300 }, limit: 100 });
   });
 }
+
+test("a paid session is found even when our clock ran six minutes fast", async () => {
+  for (const minutes of [37, 25 * 60]) {
+    const f = setup([held()], started + minutes * 60_000);
+    const realCreated = started / 1000 - 6 * 60;
+    f.deps.listSessions = async ({ created }) => realCreated >= created.gte && realCreated <= created.lte ? page("complete") : page();
+    await rejectsStatus(f.reserve(), 409);
+  }
+});
+
+test("slow stock claims still leave Stripe's 30 minute minimum", async () => {
+  const f = setup([free(item1), free(item2)]);
+  let now = started;
+  const claim = f.deps.claimProduct;
+  f.deps.now = () => now;
+  f.deps.claimProduct = async (...args) => { now += 20_000; return claim(...args); };
+  const { expiresAt } = await f.reserve();
+  assert.ok(Date.parse(expiresAt) - now >= 30 * 60_000 + 60_000);
+});
 
 test("open old session is refused even after its recorded hold lapsed", async () => {
   const f = setup();
@@ -67,7 +86,7 @@ test("open old session is refused even after its recorded hold lapsed", async ()
 });
 
 for (const status of ["expired", undefined] as const) {
-  test(`${status ?? "never-created"} old session allows B a fresh 30 minute hold`, async () => {
+  test(`${status ?? "never-created"} old session allows B a fresh hold`, async () => {
     const f = setup();
     f.deps.listSessions = async () => page(status);
     const result = await f.reserve();

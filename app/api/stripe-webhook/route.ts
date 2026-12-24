@@ -168,7 +168,11 @@ export async function POST(req: Request) {
         if (typeof data !== "number") throw new Error("Missing stock completion count");
         return data;
       }
-      if (stockItemIds.length) {
+      // Old checkouts without a token cannot tell this sale from a later restock,
+      // so a repeat message for a saved order must not zero the stock again.
+      const { data: saved, error: savedError } = await supabase.from("orders").select("id").eq("stripe_session_id", session.id).maybeSingle();
+      if (savedError) throw savedError;
+      if (!saved && stockItemIds.length) {
         const { error } = await supabase.from("products")
           .update({ stock: 0, updated_at: new Date().toISOString() }).in("id", stockItemIds);
         if (error) throw error;
