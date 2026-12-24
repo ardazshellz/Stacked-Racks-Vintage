@@ -13,6 +13,7 @@ import { validatePromotion } from "@/lib/server/promotions";
 import { productUnavailable } from "@/lib/listing-schedule";
 import { HEARD_FROM_OPTIONS } from "@/lib/traffic-source";
 import { checkoutReturnPath } from "@/lib/checkout-session";
+import { CheckoutReservationError, claimCheckoutProduct, reserveCheckoutProducts, releaseAfterCheckoutFailure, type CreationState, type ReservationProduct } from "@/lib/server/checkout-reservation";
 
 const MAX_ITEMS = 8;
 
@@ -46,6 +47,7 @@ export async function POST(req: Request) {
   }
 
   let reservationToken = "";
+  let creationState: CreationState = "not_started";
   try {
     const settings = await getProductSettings();
     if (requestedIds.some((id) => productUnavailable(settings, id))) {
@@ -59,21 +61,27 @@ export async function POST(req: Request) {
 
     const supabase = getSupabaseAdmin();
     reservationToken = randomUUID();
-    const expiresAt = new Date(Date.now() + 30 * 60 * 1000);
-    const { data: reservedRows, error: reservationError } = await supabase.rpc("reserve_products", {
-      p_ids: dynamicIds,
-      p_token: reservationToken,
-      p_expires_at: expiresAt.toISOString(),
+    const { rows: reservedRows, expiresAt } = await reserveCheckoutProducts<ProductRow & ReservationProduct>(dynamicIds, reservationToken, {
+      now: Date.now,
+      readProducts: async (ids) => {
+        const { data, error } = await supabase.from("products").select("*").in("id", ids);
+        if (error) throw error;
+        return data ?? [];
+      },
+      listSessions: (query) => stripe.checkout.sessions.list(query, { timeout: 8_000, maxNetworkRetries: 0 }),
+      claimProduct: (observed, token, deadline) => claimCheckoutProduct(supabase, observed, token, deadline),
+      releaseReservation: async (token) => {
+        const { error } = await supabase.rpc("release_product_reservation", { p_token: token });
+        if (error) throw error;
+      },
     });
-    if (reservationError || !Array.isArray(reservedRows) || reservedRows.length !== requestedIds.length) {
-      return NextResponse.json({ error: "One of these items is being purchased by another customer" }, { status: 409 });
-    }
     const products = (reservedRows as ProductRow[]).map(rowToProduct) as Product[];
 
     const originalSubtotal = products.reduce((sum, product) => sum + product.price, 0);
     const promotion = promotionCode ? await validatePromotion(supabase, promotionCode, safeEmail) : { valid: false as const };
     if (promotionCode && !promotion.valid) {
-      await supabase.rpc("release_product_reservation", { p_token: reservationToken });
+      const { error } = await supabase.rpc("release_product_reservation", { p_token: reservationToken });
+      if (error) throw error;
       reservationToken = "";
       return NextResponse.json({ error: "That discount code is invalid, expired or does not match this email address." }, { status: 400 });
     }
@@ -83,6 +91,7 @@ export async function POST(req: Request) {
     const subtotal = Number(itemPrices.reduce((sum, price) => sum + price, 0).toFixed(2));
     const postage = calculatePostage(subtotal, safeCountry);
     const postagePence = Math.round(postage * 100);
+    creationState = "started";
     const session = await stripe.checkout.sessions.create({
       payment_method_types: ["card"],
       line_items: [
@@ -104,7 +113,7 @@ export async function POST(req: Request) {
         }] : []),
       ],
       mode: "payment",
-      expires_at: Math.floor(expiresAt.getTime() / 1000),
+      expires_at: Math.floor(Date.parse(expiresAt) / 1000),
       customer_email: safeEmail,
       client_reference_id: String(products[0].id),
       metadata: {
@@ -133,16 +142,25 @@ export async function POST(req: Request) {
       },
       success_url: `${base}/order-confirmation?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${base}${checkoutReturnPath(requestedIds[0], Array.isArray(itemIds))}`,
-    });
+    }, { idempotencyKey: reservationToken, timeout: 10_000, maxNetworkRetries: 0 });
+    creationState = "succeeded";
 
     return NextResponse.json({ url: session.url, sessionId: session.id });
   } catch (error) {
+    // The helper has already released any partial basket. Do not release a
+    // different buyer's token or turn reconciliation failures into availability.
+    if (error instanceof CheckoutReservationError) {
+      return NextResponse.json({ error: error.message }, { status: error.status });
+    }
     console.error("Stripe Checkout Session error:", error);
     if (reservationToken) {
       try {
-        await getSupabaseAdmin().rpc("release_product_reservation", { p_token: reservationToken });
-      } catch {
-        // The reservation expires automatically even if immediate release fails.
+        await releaseAfterCheckoutFailure(error, creationState, async () => {
+          const { error: releaseError } = await getSupabaseAdmin().rpc("release_product_reservation", { p_token: reservationToken });
+          if (releaseError) throw releaseError;
+        });
+      } catch (releaseError) {
+        console.error("Checkout reservation release failed:", releaseError);
       }
     }
     return NextResponse.json({ error: "Payments are temporarily unavailable" }, { status: 503 });

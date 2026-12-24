@@ -3,6 +3,7 @@ import Stripe from "stripe";
 import nodemailer from "nodemailer";
 import { rowToProduct, type ProductRow } from "@/lib/product-db";
 import { getSupabaseAdmin } from "@/lib/server/supabase";
+import { processPaidCheckout, processExpiredCheckout, STOCK_CONFLICT_MESSAGE } from "@/lib/server/paid-checkout";
 
 export const runtime = "nodejs";
 
@@ -50,40 +51,48 @@ export async function POST(req: Request) {
   if (event.type === "checkout.session.expired") {
     const expired = event.data.object as Stripe.Checkout.Session;
     const token = expired.metadata?.reservation_token;
-    if (token) await supabase.rpc("release_product_reservation", { p_token: token });
-    // Record the unfinished checkout once (Stripe can resend events) and warn the owner.
-    const { data: seen } = await supabase.from("admin_audit_log").select("id").eq("action", "checkout.abandoned").eq("target_id", expired.id).limit(1);
-    if (!seen?.length) {
-      const meta = expired.metadata ?? {};
-      const details = {
-        customer_name: meta.customer_name ?? "",
-        customer_email: expired.customer_email ?? expired.customer_details?.email ?? "",
-        customer_phone: meta.customer_phone ?? "",
-        items: metadataArray<string>(meta.item_names, "string"),
-        total: (expired.amount_total ?? 0) / 100,
-        heard_from: meta.heard_from ?? "",
-        came_from: meta.came_from ?? "",
-      };
-      await supabase.from("admin_audit_log").insert({ action: "checkout.abandoned", target_type: "checkout", target_id: expired.id, details });
-      const gmailPass = process.env.GMAIL_APP_PASSWORD;
-      const gmailUser = process.env.GMAIL_USER ?? "stackedracksvintage@gmail.com";
-      if (gmailPass && gmailPass.length >= 12) {
-        try {
-          await nodemailer.createTransport({ host: "smtp.gmail.com", port: 587, secure: false, auth: { user: gmailUser, pass: gmailPass } }).sendMail({
-            from: `"Stacked Racks Vintage" <${gmailUser}>`,
-            to: process.env.OWNER_EMAIL ?? gmailUser,
-            subject: `Unfinished checkout — ${details.items[0] ?? "item"} · not paid`,
-            html: `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;background:#0a0a0a;color:#fff;padding:32px">
-              <h1 style="color:#F5C300">Checkout not completed</h1><p>Someone started checkout but went back or did not finish paying. No money was taken, and the item should be back on sale.</p>
-              <p>${details.items.map(escapeHtml).join("<br>")}</p><p><strong>Total:</strong> £${details.total.toFixed(2)}</p>
-              <p><strong>Name:</strong> ${escapeHtml(details.customer_name)}<br><strong>Email:</strong> ${escapeHtml(details.customer_email)}<br><strong>Phone:</strong> ${escapeHtml(details.customer_phone)}</p></div>`,
-          });
-        } catch (error) {
-          console.error("Abandoned checkout email failed:", error); // no retry: the admin page still lists it
+    const result = await processExpiredCheckout(token, {
+      releaseReservation: async (token) => {
+        const { error } = await supabase.rpc("release_product_reservation", { p_token: token });
+        if (error) throw error;
+      },
+      notifyAbandoned: async () => {
+        // Record the unfinished checkout once (Stripe can resend events) and warn the owner.
+        const { data: seen } = await supabase.from("admin_audit_log").select("id").eq("action", "checkout.abandoned").eq("target_id", expired.id).limit(1);
+        if (!seen?.length) {
+          const meta = expired.metadata ?? {};
+          const details = {
+            customer_name: meta.customer_name ?? "",
+            customer_email: expired.customer_email ?? expired.customer_details?.email ?? "",
+            customer_phone: meta.customer_phone ?? "",
+            items: metadataArray<string>(meta.item_names, "string"),
+            total: (expired.amount_total ?? 0) / 100,
+            heard_from: meta.heard_from ?? "",
+            came_from: meta.came_from ?? "",
+          };
+          await supabase.from("admin_audit_log").insert({ action: "checkout.abandoned", target_type: "checkout", target_id: expired.id, details });
+          const gmailPass = process.env.GMAIL_APP_PASSWORD;
+          const gmailUser = process.env.GMAIL_USER ?? "stackedracksvintage@gmail.com";
+          if (gmailPass && gmailPass.length >= 12) {
+            try {
+              await nodemailer.createTransport({ host: "smtp.gmail.com", port: 587, secure: false, auth: { user: gmailUser, pass: gmailPass } }).sendMail({
+                from: `"Stacked Racks Vintage" <${gmailUser}>`,
+                to: process.env.OWNER_EMAIL ?? gmailUser,
+                subject: `Unfinished checkout — ${details.items[0] ?? "item"} · not paid`,
+                html: `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;background:#0a0a0a;color:#fff;padding:32px">
+                  <h1 style="color:#F5C300">Checkout not completed</h1><p>Someone started checkout but went back or did not finish paying. No money was taken, and the item should be back on sale.</p>
+                  <p>${details.items.map(escapeHtml).join("<br>")}</p><p><strong>Total:</strong> £${details.total.toFixed(2)}</p>
+                  <p><strong>Name:</strong> ${escapeHtml(details.customer_name)}<br><strong>Email:</strong> ${escapeHtml(details.customer_email)}<br><strong>Phone:</strong> ${escapeHtml(details.customer_phone)}</p></div>`,
+              });
+            } catch (error) {
+              console.error("Abandoned checkout email failed:", error); // no retry: the admin page still lists it
+            }
+          }
         }
-      }
-    }
-    return NextResponse.json({ received: true, reservationReleased: Boolean(token) });
+      },
+    });
+    if (result.status === 500) return NextResponse.json({ error: result.error }, { status: 500 });
+    return NextResponse.json({ received: true, reservationReleased: result.reservationReleased });
   }
 
   if (event.type === "charge.refunded") {
@@ -104,7 +113,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ received: true });
   }
 
-  if (event.type !== "checkout.session.completed") {
+  if (event.type !== "checkout.session.completed" && event.type !== "checkout.session.async_payment_succeeded") {
     return NextResponse.json({ received: true });
   }
 
@@ -148,61 +157,87 @@ export async function POST(req: Request) {
     costPrice: productCosts.get(itemIds[index] ?? "") ?? 0,
   }));
 
-  const { data: existing } = await supabase
-    .from("orders")
-    .select("*")
-    .eq("stripe_session_id", session.id)
-    .maybeSingle();
-
-  let order = existing;
-  if (!order) {
-    const { data, error } = await supabase
-      .from("orders")
-      .insert({
-        id: orderId,
-        stripe_session_id: session.id,
-        stripe_payment_intent: paymentIntent,
-        source: "stripe",
-        item_id: itemIds.join(",") || metadata.item_id || "",
-        item_name: itemNames.join(" | ") || metadata.item_name || "Vintage item",
-        brand: [...new Set(itemBrands)].join(", ") || metadata.item_brand || "",
-        price: itemPrice,
-        postage,
-        total,
-        customer_name: metadata.customer_name ?? session.customer_details?.name ?? "",
-        customer_email: session.customer_details?.email ?? session.customer_email ?? "",
-        customer_phone: metadata.customer_phone ?? session.customer_details?.phone ?? "",
-        customer_address: metadata.customer_address ?? "",
-        payment_status: "paid",
-        fulfilment_status: "paid",
-        items,
-        heard_from: metadata.heard_from ?? "",
-        came_from: metadata.came_from ?? "",
-        date_of_sale: new Date().toISOString(),
-      })
-      .select("*")
-      .single();
-    if (error) {
-      console.error("Supabase order insert failed:", error);
-      return NextResponse.json({ error: "Could not save order" }, { status: 500 });
-    }
-    order = data;
-
-    if (reservationToken) {
-      const { error: stockError } = await supabase.rpc("complete_product_reservation", { p_token: reservationToken });
-      if (stockError) console.error("Product reservation completion failed:", stockError);
-    } else {
-      const stockItemIds = (itemIds.length ? itemIds : [metadata.item_id ?? ""])
-        .filter((id) => /^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(id));
-      if (stockItemIds.length) {
-        const { error: stockError } = await supabase
-          .from("products")
-          .update({ stock: 0, updated_at: new Date().toISOString() })
-          .in("id", stockItemIds);
-        if (stockError) console.error("Product stock update failed:", stockError);
+  const stockItemIds = (itemIds.length ? itemIds : [metadata.item_id ?? ""])
+    .filter((id) => /^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(id));
+  const expectedItems = Math.max(itemIds.length, itemNames.length, Number(metadata.item_count) || 0, stockItemIds.length, 1);
+  const result = await processPaidCheckout(expectedItems, {
+    completeStock: async () => {
+      if (reservationToken) {
+        const { data, error } = await supabase.rpc("complete_product_reservation", { p_token: reservationToken });
+        if (error) throw error;
+        if (typeof data !== "number") throw new Error("Missing stock completion count");
+        return data;
       }
-    }
-
+      // Old checkouts without a token cannot tell this sale from a later restock,
+      // so a repeat message for a saved order must not zero the stock again.
+      const { data: saved, error: savedError } = await supabase.from("orders").select("id").eq("stripe_session_id", session.id).maybeSingle();
+      if (savedError) throw savedError;
+      if (!saved && stockItemIds.length) {
+        const { error } = await supabase.from("products")
+          .update({ stock: 0, updated_at: new Date().toISOString() }).in("id", stockItemIds);
+        if (error) throw error;
+      }
+      return null;
+    },
+    findOrder: async () => {
+      const { data, error } = await supabase.from("orders").select("*").eq("stripe_session_id", session.id).maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+    insertOrder: async (stockConflict) => {
+      const { data, error } = await supabase
+        .from("orders")
+        .insert({
+          id: orderId,
+          stripe_session_id: session.id,
+          stripe_payment_intent: paymentIntent,
+          source: "stripe",
+          item_id: itemIds.join(",") || metadata.item_id || "",
+          item_name: itemNames.join(" | ") || metadata.item_name || "Vintage item",
+          brand: [...new Set(itemBrands)].join(", ") || metadata.item_brand || "",
+          price: itemPrice,
+          postage,
+          total,
+          customer_name: metadata.customer_name ?? session.customer_details?.name ?? "",
+          customer_email: session.customer_details?.email ?? session.customer_email ?? "",
+          customer_phone: metadata.customer_phone ?? session.customer_details?.phone ?? "",
+          customer_address: metadata.customer_address ?? "",
+          payment_status: "paid",
+          fulfilment_status: "paid",
+          notes: stockConflict ? STOCK_CONFLICT_MESSAGE : "",
+          items,
+          heard_from: metadata.heard_from ?? "",
+          came_from: metadata.came_from ?? "",
+          date_of_sale: new Date().toISOString(),
+        })
+        .select("*")
+        .single();
+      if (error) throw error;
+      if (!data) throw new Error("Missing inserted order");
+      return data;
+    },
+    recordConflict: async (order, completed) => {
+      const { error } = await supabase.from("admin_audit_log").insert({
+        action: "order.stock_conflict", target_type: "order", target_id: order.id,
+        details: { stripe_session_id: session.id, expected_items: expectedItems, completed_items: completed, message: STOCK_CONFLICT_MESSAGE },
+      });
+      if (error) throw error;
+    },
+    sendConflictEmail: async (order) => {
+      const gmailPass = process.env.GMAIL_APP_PASSWORD;
+      const gmailUser = process.env.GMAIL_USER ?? "stackedracksvintage@gmail.com";
+      if (!gmailPass || gmailPass.length < 12) throw new Error("Stock conflict email: Gmail SMTP is not configured");
+      await nodemailer.createTransport({ host: "smtp.gmail.com", port: 587, secure: false, auth: { user: gmailUser, pass: gmailPass } }).sendMail({
+        from: `"Stacked Racks Vintage" <${gmailUser}>`, to: process.env.OWNER_EMAIL ?? gmailUser,
+        subject: STOCK_CONFLICT_MESSAGE,
+        text: `${STOCK_CONFLICT_MESSAGE}\n\nOrder: ${order.id}\nStripe checkout: ${session.id}\nItems: ${order.item_name}\nPayment was received. Check stock and the other sales channels before dispatching.`,
+      });
+    },
+    reportAlarmError: (error) => console.error("Paid order stock alarm failed; check the order note:", error),
+  });
+  if (result.status === 500) return NextResponse.json({ error: result.error }, { status: 500 });
+  const order = result.order;
+  if (result.inserted) {
     if (metadata.discount_code) {
       if (metadata.discount_source === "promotion") {
         const { error: promotionError } = await supabase.rpc("redeem_promotion_code", { p_code: metadata.discount_code });
