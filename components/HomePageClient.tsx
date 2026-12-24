@@ -16,7 +16,6 @@ import { Product } from "@/lib/products";
 import Footer from "@/components/Footer";
 import SortButtons, { type SortBy } from "@/components/SortButtons";
 import { useRouter } from "next/navigation";
-import { clearCart } from "@/lib/cart";
 import { productMatchesSearch } from "@/lib/product-search";
 import { EUROPE_POSTAGE, WORLD_POSTAGE } from "@/lib/shipping";
 
@@ -129,7 +128,6 @@ export default function HomePageClient({ initialProducts }: { initialProducts: P
     const p = new URLSearchParams(window.location.search);
     const s = p.get("order");
     if (s === "success" || s === "cancelled") {
-      if (s === "success") clearCart();
       window.history.replaceState({}, "", window.location.pathname);
       const timer = window.setTimeout(() => setOrderStatus(s), 0);
       return () => window.clearTimeout(timer);

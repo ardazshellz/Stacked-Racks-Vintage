@@ -36,7 +36,3 @@ export function removeCartItems(ids: (string | number)[]) {
 export function removeCartItem(id: string | number) {
   removeCartItems([id]);
 }
-
-export function clearCart() {
-  saveCart([]);
-}

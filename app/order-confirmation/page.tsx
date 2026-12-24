@@ -50,7 +50,8 @@ export default async function OrderConfirmationPage({ searchParams }: { searchPa
         </> : <>
           <h1 className="text-2xl font-black mb-3">We could not confirm this order</h1>
           <p className="text-[#bbb] text-sm mb-7">If money has left your account, do not pay again. Email us and include your Stripe receipt.</p>
-          <div className="grid sm:grid-cols-2 gap-3"><Link href="/shop" className="min-h-12 border border-white/20 flex items-center justify-center text-xs font-bold uppercase">Return to shop</Link><a href="mailto:stackedracksvintage@gmail.com" className="min-h-12 bg-[#E8500A] flex items-center justify-center text-xs font-bold uppercase">Contact us</a></div>
+          {sessionId && <a href={`/order-confirmation?session_id=${encodeURIComponent(sessionId)}`} className="mb-3 min-h-12 bg-[#E8500A] text-white flex items-center justify-center text-xs font-bold uppercase">Check payment again</a>}
+          <div className="grid sm:grid-cols-2 gap-3"><Link href="/shop" className="min-h-12 border border-white/20 flex items-center justify-center text-xs font-bold uppercase">Return to shop</Link><a href="mailto:stackedracksvintage@gmail.com" className="min-h-12 border border-white/20 flex items-center justify-center text-xs font-bold uppercase">Contact us</a></div>
         </>}
       </section>
     </div>
