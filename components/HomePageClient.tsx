@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { isNew, type ProductGender, SIZES, FITS, ERAS, getBrandsInStock, CATEGORIES, productMatchesGender, productMatchesSize } from "@/lib/products";
 import { useProducts } from "@/hooks/useProducts";
 import Navbar from "@/components/Navbar";
-import Hero from "@/components/Hero";
+import PosterHero from "@/components/PosterHero";
 import MarqueeBanner from "@/components/MarqueeBanner";
 import SectionBoxes from "@/components/SectionBoxes";
 import CustomerReviews from "@/components/CustomerReviews";
@@ -412,7 +412,7 @@ export default function HomePageClient({ initialProducts }: { initialProducts: P
         </div>
       )}
 
-      <Hero />
+      <PosterHero products={products} />
       <MarqueeBanner />
       <OnTheRail products={products} onSelect={setSelectedProduct} />
       <CustomerReviews />
