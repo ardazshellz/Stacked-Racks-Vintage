@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { facetOptions, filterProducts, filtersFromParams, filtersToParams, NO_FILTERS, pressTab, productColours, shopTabs, shopTitle, tabActive } from "../lib/shop-filters.ts";
+import { facetOptions, filterProducts, filtersFromParams, filtersToParams, NO_FILTERS, pickGender, pressTab, productColours, shopTabs, shopTitle, sizeOptions, tabActive } from "../lib/shop-filters.ts";
 import type { Product } from "../lib/products.ts";
 
 const item = (over: Partial<Product>): Product => ({
@@ -71,4 +71,13 @@ test("the shop address keeps every choice, and menu links still work", () => {
   assert.equal(read("rare=true").tab, "marquee");
   assert.deepEqual(read("brand=Harley%20Davidson&era=90s"), { ...NO_FILTERS, brand: ["Harley-Davidson"], era: ["90s"] });
   assert.deepEqual(read("brand=SoldOut&category=nope"), NO_FILTERS);
+});
+
+test("sizes belong to one gender at a time", () => {
+  const stock = [item({ size: "XL" }), item({ size: "S", gender: "Womens" }), item({ size: "M", secondaryGender: "Womens", secondarySize: "L" }), item({ size: "XS", stock: 0 })];
+  assert.deepEqual(sizeOptions(stock, "Mens"), ["M", "XL"]);
+  assert.deepEqual(sizeOptions(stock, "Womens"), ["S", "L"]);
+  const mens = { ...NO_FILTERS, gender: ["Mens"], size: ["XL"] };
+  assert.deepEqual(pickGender(stock, mens, "Womens"), { ...NO_FILTERS, gender: ["Womens"] });
+  assert.deepEqual(pickGender(stock, mens, "Mens"), NO_FILTERS);
 });

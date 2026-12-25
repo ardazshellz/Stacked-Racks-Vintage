@@ -2,20 +2,20 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { Product } from "@/lib/products";
-import { COLOURS, FACETS, facetOptions, facetValueLabel, filterProducts, filtersToParams, NO_FILTERS, pressTab, shopTabs, tabActive, tabLabel, type FacetId, type ShopFilters, type SortBy } from "@/lib/shop-filters";
+import { COLOURS, FACETS, facetOptions, facetValueLabel, filterProducts, filtersToParams, NO_FILTERS, pickGender, pressTab, shopTabs, sizeOptions, tabActive, tabLabel, type FacetId, type ShopFilters, type SortBy } from "@/lib/shop-filters";
 
 const SORTS: [SortBy, string][] = [["newest", "Newest"], ["price-high", "Price: high to low"], ["price-low", "Price: low to high"]];
 const SWATCHES = Object.fromEntries(COLOURS.map((c) => [c.name, c.swatch]));
 const MULTI_SWATCH = "conic-gradient(#d33a2f 0 25%, #f5c300 0 50%, #6fa844 0 75%, #3d8fc9 0)";
-const LIST_LIMIT = 6;
+const LIST_LIMIT = 8;
 
 type Open = FacetId | "all";
 const heading = "font-display text-2xl font-extrabold uppercase leading-none text-white";
 
-function Options({ id, products, draft, onToggle, short = false }: { id: FacetId; products: Product[]; draft: ShopFilters; onToggle: (id: FacetId, value: string) => void; short?: boolean }) {
+function Options({ id, products, draft, onToggle, onGender, short = false }: { id: FacetId; products: Product[]; draft: ShopFilters; onToggle: (id: FacetId, value: string) => void; onGender: (gender: string) => void; short?: boolean }) {
   const [more, setMore] = useState(false);
   const options = facetOptions(products, id);
-  const shown = short && !more && options.length > LIST_LIMIT + 1 && id !== "colour" && id !== "size" ? options.slice(0, LIST_LIMIT) : options;
+  const shown = short && id !== "colour" && !more && options.length > LIST_LIMIT + 1 ? options.slice(0, LIST_LIMIT) : options;
   const picked = (value: string) => draft[id].includes(value);
 
   if (id === "colour") return (
@@ -30,27 +30,32 @@ function Options({ id, products, draft, onToggle, short = false }: { id: FacetId
     </div>
   );
 
-  if (id === "size") return (
-    <div className="grid grid-cols-4 gap-2">
-      {options.map((value) => (
-        <button key={value} type="button" aria-pressed={picked(value)} onClick={() => onToggle(id, value)}
-          className={`min-h-12 border text-[15px] font-semibold transition-colors ${picked(value) ? "border-[#E8500A] bg-[#E8500A] text-[#0a0a0a]" : "border-white/25 text-white hover:border-white"}`}>
-          {value}
-        </button>
-      ))}
-    </div>
+  const box = (value: string, on: boolean, label: string, onClick: () => void) => (
+    <button key={value} type="button" aria-pressed={on} onClick={onClick}
+      className={`min-h-12 border text-[15px] font-semibold transition-colors ${on ? "border-[#E8500A] bg-[#E8500A] text-[#0a0a0a]" : "border-white/25 text-white hover:border-white"}`}>
+      {label}
+    </button>
+  );
+
+  if (id === "gender") return (
+    <div className="grid grid-cols-3 gap-2">{options.map((value) => box(value, picked(value), facetValueLabel(id, value), () => onGender(value)))}</div>
+  );
+
+  // Men's and women's sizes differ, so the gender comes first.
+  if (id === "size") return draft.gender.length !== 1 ? <p className="text-[15px] text-[#c8c8c8]">Pick one above to see its sizes.</p> : (
+    <div className="grid grid-cols-4 gap-2">{sizeOptions(products, draft.gender[0]).map((value) => box(value, picked(value), value, () => onToggle(id, value)))}</div>
   );
 
   return (
-    <div>
+    <div className="grid grid-cols-2 gap-x-4">
       {shown.map((value) => (
-        <label key={value} className="flex min-h-11 cursor-pointer items-center gap-3 text-[17px] text-white">
+        <label key={value} className="flex min-h-11 cursor-pointer items-center gap-3 text-base leading-tight text-white">
           <input type="checkbox" checked={picked(value)} onChange={() => onToggle(id, value)} className="h-5 w-5 shrink-0 accent-[#E8500A]" />
           {facetValueLabel(id, value)}
         </label>
       ))}
       {shown.length < options.length && (
-        <button type="button" onClick={() => setMore(true)} className="min-h-11 text-[17px] text-[#F5C300]">+ More</button>
+        <button type="button" onClick={() => setMore(true)} className="col-span-2 min-h-11 text-left text-base text-[#F5C300]">+ More</button>
       )}
     </div>
   );
@@ -60,10 +65,13 @@ function Options({ id, products, draft, onToggle, short = false }: { id: FacetId
 function FilterSheet({ open, products, filters, onApply, onClose }: { open: Open; products: Product[]; filters: ShopFilters; onApply: (f: ShopFilters) => void; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [draft, setDraft] = useState(filters);
-  useEffect(() => { dialog.current?.showModal(); }, []);
+  const title = useRef<HTMLHeadingElement>(null);
+  // Focus starts on the title; the browser would otherwise put a focus ring on the close button.
+  useEffect(() => { dialog.current?.showModal(); title.current?.focus(); }, []);
 
   const toggle = (id: FacetId, value: string) =>
     setDraft((d) => ({ ...d, [id]: d[id].includes(value) ? d[id].filter((v) => v !== value) : [...d[id], value] }));
+  const setGender = (gender: string) => setDraft((d) => pickGender(products, d, gender));
   const count = filterProducts(products, draft).length;
   const facet = FACETS.find((f) => f.id === open);
   const picked = facet ? draft[facet.id].length > 0 : FACETS.some((f) => draft[f.id].length > 0);
@@ -78,19 +86,24 @@ function FilterSheet({ open, products, filters, onApply, onClose }: { open: Open
     >
       <div className="flex max-h-[85dvh] flex-col">
         <div className="flex items-center justify-between px-6 pb-4 pt-6">
-          <h2 id="filter-sheet-title" className="font-display text-3xl font-extrabold uppercase leading-none">{facet ? facet.label : "Filter and sort"}</h2>
+          <h2 ref={title} tabIndex={-1} id="filter-sheet-title" className="outline-none font-display text-3xl font-extrabold uppercase leading-none">{facet ? facet.label : "Filter and sort"}</h2>
           <button type="button" onClick={() => dialog.current?.close()} aria-label="Close" className="grid h-11 w-11 place-items-center bg-white/10 transition-colors hover:bg-white/20">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="h-5 w-5" aria-hidden="true"><path strokeLinecap="round" d="M6 18 18 6M6 6l12 12" /></svg>
           </button>
         </div>
 
         <div className="overflow-y-auto overscroll-contain px-6 pb-4 pt-1">
-          {facet ? <Options id={facet.id} products={products} draft={draft} onToggle={toggle} /> : (
+          {facet ? (
+            <>
+              {facet.id === "size" && <div className="mb-5"><Options id="gender" products={products} draft={draft} onToggle={toggle} onGender={setGender} /></div>}
+              <Options id={facet.id} products={products} draft={draft} onToggle={toggle} onGender={setGender} />
+            </>
+          ) : (
             <>
               <fieldset className="border-b border-white/15 pb-5">
                 <legend className={`${heading} mb-2`}>Sort by</legend>
                 {SORTS.map(([value, label]) => (
-                  <label key={value} className="flex min-h-11 cursor-pointer items-center gap-3 text-[17px]">
+                  <label key={value} className="flex min-h-11 cursor-pointer items-center gap-3 text-base">
                     <input type="radio" name="shop-sort" checked={draft.sort === value} onChange={() => setDraft((d) => ({ ...d, sort: value }))} className="h-5 w-5 accent-[#E8500A]" />
                     {label}
                   </label>
@@ -99,7 +112,7 @@ function FilterSheet({ open, products, filters, onApply, onClose }: { open: Open
               {FACETS.map((f) => (
                 <fieldset key={f.id} className="border-b border-white/15 py-5 last:border-0">
                   <legend className={`${heading} float-left mb-3 w-full`}>{f.label}</legend>
-                  <div className="clear-both"><Options id={f.id} products={products} draft={draft} onToggle={toggle} short /></div>
+                  <div className="clear-both"><Options id={f.id} products={products} draft={draft} onToggle={toggle} onGender={setGender} short /></div>
                 </fieldset>
               ))}
             </>

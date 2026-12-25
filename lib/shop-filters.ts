@@ -46,7 +46,8 @@ export const FACETS: { id: FacetId; label: string }[] = [
   { id: "colour", label: "Colour" }, { id: "brand", label: "Brand" }, { id: "era", label: "Era" }, { id: "fit", label: "Fit" },
 ];
 
-export const facetValueLabel = (id: FacetId, value: string) => (id === "gender" ? displayGender(value) : value);
+const genderLabel = (gender: string) => (gender === "Kids" ? "Kids" : displayGender(gender));
+export const facetValueLabel = (id: FacetId, value: string) => (id === "gender" ? genderLabel(value) : value);
 
 function matchesFacet(product: Product, id: FacetId, value: string, filters: ShopFilters): boolean {
   switch (id) {
@@ -102,6 +103,20 @@ export function facetOptions(products: Product[], id: FacetId): string[] {
 const CATEGORY_LABEL: Record<string, string> = { "Joggers & Tracksuit Bottoms": "Joggers" };
 const isGender = (tab: string) => (GENDERS as readonly string[]).includes(tab);
 
+/** Sizes in stock for one gender. Men's M and women's M are different sizes, so they are never offered together. */
+export function sizeOptions(products: Product[], gender: string): string[] {
+  const filters = { ...NO_FILTERS, gender: [gender] };
+  const stock = products.filter((p) => p.stock > 0 && matchesFacet(p, "gender", gender, filters));
+  return [...SIZES, ...KIDS_SIZES].filter((size) => stock.some((p) => matchesFacet(p, "size", size, filters)));
+}
+
+/** Picks one gender (or unpicks it) and drops sizes that gender does not have. */
+export function pickGender(products: Product[], filters: ShopFilters, gender: string): ShopFilters {
+  if (filters.gender.length === 1 && filters.gender[0] === gender) return { ...filters, gender: [], size: [] };
+  const sizes = sizeOptions(products, gender);
+  return { ...filters, gender: [gender], size: filters.size.filter((s) => sizes.includes(s)) };
+}
+
 export function shopTabs(products: Product[]): { value: string; label: string }[] {
   const stock = products.filter((p) => p.stock > 0);
   const count = (tab: string) => stock.filter((p) => (isGender(tab) ? matchesFacet(p, "gender", tab, NO_FILTERS) : matchesTab(p, tab))).length;
@@ -116,7 +131,7 @@ export function tabLabel(tab: string): string {
   if (tab === "all") return "All";
   if (tab === "new") return "New In";
   if (tab === "marquee") return "Marquee";
-  return isGender(tab) ? displayGender(tab) : CATEGORY_LABEL[tab] ?? tab;
+  return isGender(tab) ? genderLabel(tab) : CATEGORY_LABEL[tab] ?? tab;
 }
 
 /** Men's and Women's sit in the tab row but combine with a type, so "Men's" then "Jackets" works. */
@@ -135,7 +150,7 @@ export function pressTab(filters: ShopFilters, tab: string): ShopFilters {
 /** "Men's Jackets", "Women's", "New in" ... or "" when nothing narrows it. */
 export function shopTitle(filters: ShopFilters): string {
   return [
-    filters.gender.length === 1 ? displayGender(filters.gender[0]) : "",
+    filters.gender.length === 1 ? genderLabel(filters.gender[0]) : "",
     filters.tab === "all" ? "" : tabLabel(filters.tab),
   ].filter(Boolean).join(" ");
 }
