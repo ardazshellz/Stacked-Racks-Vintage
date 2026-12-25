@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { facetOptions, filterProducts, NO_FILTERS, productColours, shopTabs } from "../lib/shop-filters.ts";
+import { facetOptions, filterProducts, filtersFromParams, filtersToParams, NO_FILTERS, pressTab, productColours, shopTabs, shopTitle, tabActive } from "../lib/shop-filters.ts";
 import type { Product } from "../lib/products.ts";
 
 const item = (over: Partial<Product>): Product => ({
@@ -48,5 +48,27 @@ test("two spellings of a brand are one choice", () => {
 });
 
 test("tabs only show sections with stock", () => {
-  assert.deepEqual(shopTabs([item({}), item({ category: "Shorts", stock: 0 })]).map((t) => t.value), ["all", "Jackets"]);
+  assert.deepEqual(shopTabs([item({}), item({ category: "Shorts", stock: 0 })]).map((t) => t.value), ["all", "Mens", "Jackets"]);
+});
+
+test("Men's combines with a type, and a second tap turns a tab off", () => {
+  let f = pressTab(pressTab(NO_FILTERS, "Mens"), "Jackets");
+  assert.equal(shopTitle(f), "Men's Jackets");
+  assert.ok(tabActive(f, "Mens") && tabActive(f, "Jackets") && !tabActive(f, "all"));
+  f = pressTab(f, "Womens");
+  assert.deepEqual(f.gender, ["Womens"]);
+  f = pressTab(pressTab(f, "Womens"), "Jackets");
+  assert.ok(tabActive(f, "all"));
+  assert.deepEqual(pressTab({ ...NO_FILTERS, tab: "new", gender: ["Mens"], size: ["M"] }, "all"), { ...NO_FILTERS, size: ["M"] });
+});
+
+test("the shop address keeps every choice, and menu links still work", () => {
+  const stock = [item({ brand: "Harley-Davidson" }), item({ brand: "Nike" })];
+  const read = (query: string) => filtersFromParams(new URLSearchParams(query), stock);
+  const picked = { ...NO_FILTERS, tab: "Joggers & Tracksuit Bottoms", sort: "price-low" as const, gender: ["Mens"], size: ["S", "M"], price: ["£20 to £39"], brand: ["Harley-Davidson"], fit: ["Baggy"] };
+  assert.deepEqual(read(filtersToParams(picked).toString()), picked);
+  assert.deepEqual(read("new=true&gender=Womens"), { ...NO_FILTERS, tab: "new", gender: ["Womens"] });
+  assert.equal(read("rare=true").tab, "marquee");
+  assert.deepEqual(read("brand=Harley%20Davidson&era=90s"), { ...NO_FILTERS, brand: ["Harley-Davidson"], era: ["90s"] });
+  assert.deepEqual(read("brand=SoldOut&category=nope"), NO_FILTERS);
 });

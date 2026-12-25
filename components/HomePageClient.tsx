@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Product } from "@/lib/products";
 import { useProducts } from "@/hooks/useProducts";
 import Navbar from "@/components/Navbar";
@@ -16,7 +16,7 @@ import ShopFilterBar from "@/components/ShopFilterBar";
 import Footer from "@/components/Footer";
 import { useRouter } from "next/navigation";
 import { productMatchesSearch } from "@/lib/product-search";
-import { shopTabs, filterProducts, NO_FILTERS, type ShopFilters } from "@/lib/shop-filters";
+import { filterProducts, NO_FILTERS, shopTitle, type ShopFilters } from "@/lib/shop-filters";
 import { EUROPE_POSTAGE, WORLD_POSTAGE } from "@/lib/shipping";
 
 // ─── FAQ ──────────────────────────────────────────────────────────────────────
@@ -107,7 +107,6 @@ export default function HomePageClient({ initialProducts }: { initialProducts: P
   const router = useRouter();
   const [filters, setFilters] = useState<ShopFilters>(NO_FILTERS);
   const [searchQuery, setSearchQuery] = useState("");
-  const shopRef = useRef<HTMLDivElement>(null);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [orderStatus, setOrderStatus] = useState<"success" | "cancelled" | null>(null);
 
@@ -127,12 +126,6 @@ export default function HomePageClient({ initialProducts }: { initialProducts: P
   const filtered = filterProducts(products, filters).filter((p) => productMatchesSearch(p, searchQuery));
 
   const clearFilters = () => { setFilters(NO_FILTERS); setSearchQuery(""); };
-  // Changing a filter from far down the list goes back to the first result.
-  const changeFilters = (next: ShopFilters) => {
-    setFilters(next);
-    const shop = shopRef.current;
-    if (shop && shop.getBoundingClientRect().top < 0) shop.scrollIntoView();
-  };
 
   return (
     <main className="min-h-screen bg-[#0a0a0a]">
@@ -180,17 +173,17 @@ export default function HomePageClient({ initialProducts }: { initialProducts: P
       <SectionBoxes />
 
       {/* ── Browse section ── */}
-      <div id="shop" ref={shopRef} className="scroll-mt-[92px] border-t border-white/5">
+      <div id="shop" className="scroll-mt-[92px] border-t border-white/5">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 pb-3 pt-10 sm:px-6 lg:px-8">
           <h2 className="font-display text-4xl font-extrabold uppercase leading-[0.9] text-white sm:text-5xl">
-            {filters.tab === "all" ? "Shop all" : shopTabs(products).find((t) => t.value === filters.tab)?.label} <span className="text-[#E8500A]" aria-live="polite">({filtered.length})</span>
+            {shopTitle(filters) || "Shop all"} <span className="text-[#E8500A]" aria-live="polite">({filtered.length})</span>
           </h2>
           {/* On phones the search button in the top bar does this job. */}
           <input type="search" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} aria-label="Search products" autoComplete="off" placeholder="Search name, brand, size…"
-            className="hidden w-72 rounded-full border border-white/25 bg-[#151515] px-5 py-2.5 text-[15px] text-white outline-none placeholder:text-white/60 focus:border-[#E8500A] lg:block" />
+            className="hidden w-72 border border-white/25 bg-[#151515] px-5 py-2.5 text-[15px] text-white outline-none placeholder:text-white/60 focus:border-[#E8500A] lg:block" />
         </div>
 
-        <ShopFilterBar products={products} filters={filters} onChange={changeFilters} />
+        <ShopFilterBar products={products} filters={filters} onChange={setFilters} search={searchQuery} onClear={clearFilters} />
 
         <div className="mx-auto max-w-7xl px-4 py-4 sm:px-6 lg:px-8">
               {filtered.length === 0 ? (

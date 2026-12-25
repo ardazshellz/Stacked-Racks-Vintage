@@ -99,12 +99,69 @@ export function facetOptions(products: Product[], id: FacetId): string[] {
   return values[id].filter((value) => stock.some((p) => matchesFacet(p, id, value, NO_FILTERS)));
 }
 
+const CATEGORY_LABEL: Record<string, string> = { "Joggers & Tracksuit Bottoms": "Joggers" };
+const isGender = (tab: string) => (GENDERS as readonly string[]).includes(tab);
+
 export function shopTabs(products: Product[]): { value: string; label: string }[] {
-  const count = (tab: string) => products.filter((p) => p.stock > 0 && matchesTab(p, tab)).length;
+  const stock = products.filter((p) => p.stock > 0);
+  const count = (tab: string) => stock.filter((p) => (isGender(tab) ? matchesFacet(p, "gender", tab, NO_FILTERS) : matchesTab(p, tab))).length;
   return [
-    { value: "all", label: "All" },
-    { value: "new", label: "New in" },
-    ...CATEGORIES.map((c) => ({ value: c as string, label: c === "Joggers & Tracksuit Bottoms" ? "Joggers" : c as string })).sort((a, b) => count(b.value) - count(a.value)),
-    { value: "marquee", label: "Marquee" },
-  ].filter((tab) => count(tab.value) > 0);
+    "all", "new", ...GENDERS,
+    ...[...CATEGORIES].sort((a, b) => count(b) - count(a)),
+    "marquee",
+  ].filter((tab) => count(tab) > 0).map((value) => ({ value, label: tabLabel(value) }));
+}
+
+export function tabLabel(tab: string): string {
+  if (tab === "all") return "All";
+  if (tab === "new") return "New In";
+  if (tab === "marquee") return "Marquee";
+  return isGender(tab) ? displayGender(tab) : CATEGORY_LABEL[tab] ?? tab;
+}
+
+/** Men's and Women's sit in the tab row but combine with a type, so "Men's" then "Jackets" works. */
+export function tabActive(filters: ShopFilters, tab: string): boolean {
+  if (tab === "all") return filters.tab === "all" && !filters.gender.length;
+  return isGender(tab) ? filters.gender.includes(tab) : filters.tab === tab;
+}
+
+/** Tapping a tab that is already on turns it off. */
+export function pressTab(filters: ShopFilters, tab: string): ShopFilters {
+  if (tab === "all") return { ...filters, tab: "all", gender: [] };
+  if (isGender(tab)) return { ...filters, gender: filters.gender.includes(tab) ? filters.gender.filter((g) => g !== tab) : [tab] };
+  return { ...filters, tab: filters.tab === tab ? "all" : tab };
+}
+
+/** "Men's Jackets", "Women's", "New in" ... or "" when nothing narrows it. */
+export function shopTitle(filters: ShopFilters): string {
+  return [
+    filters.gender.length === 1 ? displayGender(filters.gender[0]) : "",
+    filters.tab === "all" ? "" : tabLabel(filters.tab),
+  ].filter(Boolean).join(" ");
+}
+
+/** Reads the shop address. The menu links use gender, brand, size, category, new, rare and era. */
+export function filtersFromParams(params: URLSearchParams, products: Product[]): ShopFilters {
+  const category = params.get("category") ?? "";
+  const sort = params.get("sort");
+  const brands = facetOptions(products, "brand");
+  const filters: ShopFilters = {
+    ...NO_FILTERS,
+    tab: params.get("new") === "true" ? "new" : params.get("rare") === "true" ? "marquee" : (CATEGORIES as readonly string[]).includes(category) ? category : "all",
+    sort: sort === "price-low" || sort === "price-high" ? sort : "newest",
+  };
+  for (const { id } of FACETS) filters[id] = [...new Set(params.getAll(id))];
+  // A link to a brand that has sold out shows the rest of the shop instead of an empty page.
+  filters.brand = brands.filter((name) => filters.brand.some((b) => brandKey(b) === brandKey(name)));
+  return filters;
+}
+
+export function filtersToParams(filters: ShopFilters): URLSearchParams {
+  const params = new URLSearchParams();
+  if (filters.tab === "new") params.set("new", "true");
+  else if (filters.tab === "marquee") params.set("rare", "true");
+  else if (filters.tab !== "all") params.set("category", filters.tab);
+  for (const { id } of FACETS) for (const value of filters[id]) params.append(id, value);
+  if (filters.sort !== "newest") params.set("sort", filters.sort);
+  return params;
 }
