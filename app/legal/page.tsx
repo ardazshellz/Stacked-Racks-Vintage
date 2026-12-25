@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import { EUROPE_COUNTRIES, EUROPE_POSTAGE, FREE_SHIPPING_THRESHOLD, STANDARD_POSTAGE, WORLD_COUNTRIES, WORLD_POSTAGE } from "@/lib/shipping";
 
 export const metadata: Metadata = {
   title: "Legal",
@@ -17,7 +18,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
       >
         {title}
       </h2>
-      <div className="text-[#aaa] text-sm leading-relaxed space-y-3">{children}</div>
+      <div className="text-[#ddd6cb] text-base leading-relaxed space-y-3">{children}</div>
     </section>
   );
 }
@@ -71,6 +72,23 @@ export default function LegalPage() {
             </p>
           </Section>
 
+          <div id="delivery" className="scroll-mt-28" /><Section title="Delivery">
+            <p>
+              We send orders within 24–48 hours of payment, not counting weekends and UK public
+              holidays. Every parcel is tracked, and we email you the tracking details.
+            </p>
+            <p>
+              UK: £{STANDARD_POSTAGE.toFixed(2)}, or free from £{FREE_SHIPPING_THRESHOLD}. Usually 2–4 working days after we send it.
+            </p>
+            <p>
+              Europe: £{EUROPE_POSTAGE}. Usually 3–5 working days after we send it. We deliver to {EUROPE_COUNTRIES.join(", ")}.
+            </p>
+            <p>
+              Rest of the world: £{WORLD_POSTAGE}. Usually 6–7 working days after we send it. We deliver to {WORLD_COUNTRIES.join(", ")}.
+            </p>
+            <p>Outside the UK, any import duties are paid by the buyer.</p>
+          </Section>
+
           <div id="returns" className="scroll-mt-28" /><Section title="Returns & Refunds">
             <p>
               Under the Consumer Contracts Regulations 2013 and Consumer Rights Act 2015, you
@@ -78,12 +96,14 @@ export default function LegalPage() {
               receiving them, without giving a reason.
             </p>
             <p>
-              To initiate a return, please contact us by email or Instagram DM.
+              To return something, tell us by email or Instagram DM within 14 days of delivery,
+              then send it back within 14 days of telling us.
               Items must be returned in the same condition as received, unworn and with original
               packaging where applicable.
             </p>
             <p>
-              Refunds will be issued within 14 days of receiving the returned item. Return
+              We refund you within 14 days of getting the item back, or of getting proof that you
+              sent it. Return
               postage costs are the buyer&apos;s responsibility unless the item is faulty or
               significantly not as described.
             </p>

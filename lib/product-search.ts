@@ -34,6 +34,9 @@ const CATEGORY_WORDS: Record<string, string> = {
   Tracksuits: "tracksuit", "Joggers & Tracksuit Bottoms": "joggers trackies sweatpants", Trousers: "trousers pants",
   Shorts: "shorts", "Football Shirts": "football shirt jersey", Headwear: "hat cap", "Bags & Backpacks": "bag backpack", Shoes: "shoes trainers",
 };
+// Nobody types "band tee" into a listing, so the stocked bands are named here.
+const BANDS = /\b(?:nirvana|metallica|iron maiden|guns n roses|pink floyd|litfiba|amberian dawn)\b/;
+const ADULT_SIZE = /^(?:xs|xsmall|s|small|m|medium|l|large|xl|xlarge|xxl|xxlarge)$/;
 const FILLER = new Set(["size", "sized", "in", "a", "an", "for", "with", "and", "the"]);
 
 function genderAsked(words: string[]): ProductGender | undefined {
@@ -51,12 +54,20 @@ export function productMatchesSearch(product: Product, query: string): boolean {
   const gender = genderAsked(typed);
   if (gender && !productMatchesGender(product, gender)) return false;
   const words = typed.filter((word) => genderAsked([word]) === undefined);
+  // A plain "medium" means an adult medium; youth sizes need "kids" or "youth".
+  if (!gender && product.gender === "Kids" && words.some((word) => ADULT_SIZE.test(word))) return false;
+
+  // "Tagged L" is what the label says, not the size it fits.
+  const shownSize = gender && product.secondaryGender ? "" : normalise((product.displaySize ?? "").replace(/\(tagged[^)]*\)/i, ""));
+  const title = normalise(websiteProductTitle(product.name));
 
   const listing = normalise([
-    websiteProductTitle(product.name),
+    title,
     product.brand,
     ...productSizes(product, gender).map((size) => `${size} ${SIZE_WORDS[size] ?? ""}`),
-    gender && product.secondaryGender ? "" : product.displaySize,
+    shownSize,
+    ...shownSize.split(" ").map((word) => SIZE_WORDS[word.toUpperCase()]),
+    BANDS.test(title) && "band music rock",
     product.gender && GENDER_WORDS[product.gender],
     product.secondaryGender && GENDER_WORDS[product.secondaryGender],
     product.category,
@@ -65,6 +76,8 @@ export function productMatchesSearch(product: Product, query: string): boolean {
     product.fit,
     product.garmentDetails?.colour,
   ].filter(Boolean).join(" ")).split(" ");
+  // Jeans say "W32", buyers type "32".
+  for (const word of [...listing]) if (/^w\d{2}$/.test(word)) listing.push(word.slice(1), "waist");
 
   // Two letters or fewer, and numbers, must match a whole word: "S" is a size, not any word with an s in it.
   // Longer words match the start of a word, so results appear while typing, and a plural finds the singular.

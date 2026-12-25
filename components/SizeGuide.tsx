@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import type { Product } from "@/lib/products";
-import { productMeasurements, WOMENS_UK_SIZES } from "@/lib/sizing";
+import { hasMeasurements, NO_MEASUREMENTS, productMeasurements, sizeNote, WOMENS_UK_SIZES } from "@/lib/sizing";
 
 const CHART = [
   { size: "XS", chest: ["33–34", "84–86"], waist: ["27–28", "69–71"] },
@@ -34,6 +34,7 @@ export default function SizeGuide({ product, onClose }: { product?: Product; onC
 
   const measured = product ? productMeasurements(product) : [];
   const womens = !product || product.gender === "Womens" || product.secondaryGender === "Womens";
+  const note = product ? sizeNote(product) : "";
   const bottoms = !!product && BOTTOMS.includes(product.category);
 
   return (
@@ -48,6 +49,7 @@ export default function SizeGuide({ product, onClose }: { product?: Product; onC
           </button>
         </div>
         <div className="space-y-6 overflow-y-auto overscroll-contain px-5 pb-7 text-[15px] leading-relaxed text-[#ddd6cb] sm:px-7">
+          {note && <p className="text-base font-semibold text-white">{note}</p>}
           {bottoms ? (
             <p>For trousers, joggers and shorts, lay a pair you own flat. Measure straight across the waistband and double it to get the waist. Measure the inside seam from crotch to hem to get the leg.</p>
           ) : (
@@ -66,8 +68,9 @@ export default function SizeGuide({ product, onClose }: { product?: Product; onC
               <h3 className="font-bold text-white">This item, laid flat</h3>
               <dl className="mt-2 flex flex-wrap gap-x-8 gap-y-2">{measured.map(([label, value]) => <div key={label}><dt className="text-sm text-[#b5b0a8]">{label}</dt><dd className="text-lg font-bold text-white">{value}</dd></div>)}</dl>
             </div>
-          ) : <p className="border border-white/20 p-4">Any measurements we have for this item are in its description. If there are none, go by the fit shown on the listing.</p>)}
-          <div>
+          ) : <p className="border border-white/20 p-4">{hasMeasurements(product) ? "The measurements for this item are in its description." : NO_MEASUREMENTS}</p>)}
+          {/* An adult letter chart says nothing about W/L jeans or children's sizes. */}
+          {!note && product?.gender !== "Kids" && <div>
             <h3 className="text-lg font-bold text-white">Body sizes</h3>
             <p className="mb-3">Measured around your body, so do not compare these with pit to pit.</p>
             <table className="w-full text-left text-[15px] tabular-nums">
@@ -80,7 +83,7 @@ export default function SizeGuide({ product, onClose }: { product?: Product; onC
                 </tr>
               ))}</tbody>
             </table>
-          </div>
+          </div>}
           <p>Vintage labels vary. The size we show is how the item fits, which can differ from its label. <a href="/contact" className="text-white underline underline-offset-4">Ask us about fit</a>.</p>
         </div>
       </div>

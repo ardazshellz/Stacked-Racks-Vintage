@@ -43,10 +43,14 @@ function Options({ id, products, draft, onToggle, onGender, short = false }: { i
     <div className="grid grid-cols-3 gap-2">{options.map((value) => box(value, picked(value), facetValueLabel(id, value), () => onGender(value)))}</div>
   );
 
-  // Men's and women's sizes differ, so the gender comes first.
-  if (id === "size") return draft.gender.length !== 1 ? <p className="text-[15px] text-[#c8c8c8]">Pick one above to see its sizes.</p> : (
-    <div className="grid grid-cols-4 gap-2">{sizeOptions(products, draft.gender[0]).map((value) => box(value, picked(value), draft.gender[0] === "Womens" && WOMENS_UK_SIZES[value] ? <>{value}<span className="block text-xs font-medium">UK {WOMENS_UK_SIZES[value]}</span></> : value, () => onToggle(id, value)))}</div>
-  );
+  // Men's and women's sizes differ, so each has its own group; tapping a size also picks who it is for.
+  if (id === "size") {
+    const sizes = (gender: string) => (
+      <div className="grid grid-cols-4 gap-2">{sizeOptions(products, gender).map((value) => box(value, picked(value), gender === "Womens" && WOMENS_UK_SIZES[value] ? <>{value}<span className="block text-xs font-medium">UK {WOMENS_UK_SIZES[value]}</span></> : value, () => { if (draft.gender.length !== 1) onGender(gender); onToggle(id, value); }))}</div>
+    );
+    if (draft.gender.length === 1) return sizes(draft.gender[0]);
+    return <div className="space-y-4">{facetOptions(products, "gender").map((gender) => <div key={gender} role="group" aria-label={`${facetValueLabel("gender", gender)} sizes`}><p className="mb-2 text-[15px] font-bold text-white">{facetValueLabel("gender", gender)}</p>{sizes(gender)}</div>)}</div>;
+  }
 
   return (
     <div className="grid grid-cols-2 gap-x-4">
@@ -97,7 +101,7 @@ function FilterSheet({ open, products, filters, onApply, onClose }: { open: Open
         <div className="overflow-y-auto overscroll-contain px-6 pb-4 pt-1">
           {facet ? (
             <>
-              {facet.id === "size" && <div className="mb-5"><Options id="gender" products={products} draft={draft} onToggle={toggle} onGender={setGender} /></div>}
+              {facet.id === "size" && draft.gender.length === 1 && <div className="mb-5"><Options id="gender" products={products} draft={draft} onToggle={toggle} onGender={setGender} /></div>}
               <Options id={facet.id} products={products} draft={draft} onToggle={toggle} onGender={setGender} />
             </>
           ) : (
@@ -211,6 +215,7 @@ export default function ShopFilterBar({ products, filters, onChange, search = ""
             <button type="button" aria-haspopup="dialog" aria-label={`All filters and sort${total ? `, ${total} on` : ""}`} onClick={() => setOpen("all")}
               className={`${button} ${total ? "border-[#E8500A] text-white" : "border-white/30 text-white hover:border-white"}`}>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className="h-5 w-5" aria-hidden="true"><path d="M2 8h4m4 0h12M2 16h12m4 0h4" /><circle cx="8" cy="8" r="2.2" /><circle cx="16" cy="16" r="2.2" /></svg>
+              Sort
               {total > 0 && <span className="grid h-5 min-w-5 place-items-center bg-[#E8500A] px-1 text-xs font-bold text-[#0a0a0a]">{total}</span>}
             </button>
             {/* Gender has its own tabs above; it is still in the full filter sheet. */}

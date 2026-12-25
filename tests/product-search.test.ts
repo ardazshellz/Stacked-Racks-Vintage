@@ -62,3 +62,19 @@ test("UK sizes and pieces for both genders use the right size", () => {
   assert.equal(productMatchesSearch(both, "womens medium jacket"), true);
   assert.equal(productMatchesSearch(both, "mens medium jacket"), false);
 });
+
+test("the label size, youth sizes, waists and bands are read the way a buyer means them", () => {
+  const parka = item("Dickies Parka", "Dickies", { gender: "Mens", displaySize: "Men's M (tagged L)" });
+  assert.equal(productMatchesSearch(parka, "l jacket"), false);
+  assert.equal(productMatchesSearch(parka, "medium jacket"), true);
+  const youth = item("Nike Puffer – Youths M", "Nike", { gender: "Kids", displaySize: "Youths M" });
+  assert.equal(productMatchesSearch(youth, "medium jacket"), false);
+  assert.equal(productMatchesSearch(youth, "youth medium jacket"), true);
+  const fleece = item("Harley Fleece", "Harley-Davidson", { gender: "Womens", size: "L", displaySize: "Women's M/L" });
+  for (const q of ["medium womens jacket", "large womens jacket"]) assert.equal(productMatchesSearch(fleece, q), true, q);
+  const jeans = item("Levi's 501 Jeans", "Levi's", { category: "Trousers", size: "L", gender: "Mens", displaySize: "W34 L30" });
+  for (const q of ["34", "w34", "34 waist", "w34 l30"]) assert.equal(productMatchesSearch(jeans, q), true, q);
+  assert.equal(productMatchesSearch(jeans, "32"), false);
+  assert.equal(productMatchesSearch(item("Nirvana Nevermind T-Shirt", "Nirvana"), "band tee"), true);
+  assert.equal(productMatchesSearch(northFace, "band"), false);
+});

@@ -112,7 +112,8 @@ function ShopContent({ initialProducts }: { initialProducts: Product[] }) {
                 ))}
               </div>
             )}
-            <RecentlySold products={products} onSelect={setSelectedProduct} />
+            {/* Sold pieces under a search look like results that cannot be bought. */}
+            {!searchQuery && <RecentlySold products={products} onSelect={setSelectedProduct} />}
 
             <div className="mt-12 text-center border border-white/8 py-10 px-4">
               <p className="text-[#aaa] text-sm mb-1">Looking for more?</p>

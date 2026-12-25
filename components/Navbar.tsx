@@ -49,8 +49,9 @@ function buildNavItems(products: Product[]): NavItem[] {
       ],
     };
   };
-  return [collection("New In", "new"), department("Men's", "Mens"), department("Women's", "Womens"), collection("Marquee", "marquee")]
-    .map((item) => ({ ...item, groups: item.groups.filter((g) => g.items.length > 0) }));
+  return [collection("New In", "new"), department("Men's", "Mens"), department("Women's", "Womens"), department("Kids", "Kids"), collection("Marquee", "marquee")]
+    .map((item) => ({ ...item, groups: item.groups.filter((g) => g.items.length > 0) }))
+    .filter((item) => item.label !== "Kids" || item.groups.length > 0);
 }
 
 export default function Navbar({ products: suppliedProducts }: { products?: Product[] }) {
@@ -165,7 +166,7 @@ export default function Navbar({ products: suppliedProducts }: { products?: Prod
               onClick={() => { setSearchOpen(!searchOpen); setMobileOpen(false); }}
               aria-label="Search"
               aria-expanded={searchOpen}
-              className="lg:hidden flex h-9 w-9 items-center justify-center text-white transition-colors hover:text-[#E8500A]"
+              className="flex h-9 w-9 items-center justify-center text-white transition-colors hover:text-[#E8500A]"
             >
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="h-5 w-5"><path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-5.2-5.2m0 0A7.5 7.5 0 105.2 5.2a7.5 7.5 0 0010.6 10.6z" /></svg>
             </button>
@@ -220,7 +221,7 @@ export default function Navbar({ products: suppliedProducts }: { products?: Prod
       </div>
 
       {searchOpen && (
-        <form role="search" onSubmit={submitSearch} className="lg:hidden flex gap-2 border-t border-white/10 bg-[#111] px-3 py-3">
+        <form role="search" onSubmit={submitSearch} className="flex gap-2 border-t border-white/10 bg-[#111] px-3 py-3 lg:px-8">
           <label htmlFor="nav-search" className="sr-only">Search products</label>
           <input id="nav-search" name="q" type="search" autoFocus placeholder="Search name, brand, size…"
             className="min-w-0 flex-1 border border-white/20 bg-[#151515] px-3 py-2.5 text-base text-white outline-none placeholder:text-white/40 focus:border-[#E8500A]" />
@@ -283,7 +284,7 @@ export default function Navbar({ products: suppliedProducts }: { products?: Prod
           </div>
         ))}
         <div className="grid px-6 py-4">
-          {[["Contact us", "/contact"], ["Delivery and returns", "/legal#returns"], ["Track an order", "/order-status"]].map(([label, href]) => (
+          {[["Contact us", "/contact"], ["Delivery and returns", "/legal#delivery"], ["Track an order", "/order-status"]].map(([label, href]) => (
             <a key={href} href={href} onClick={() => setMobileOpen(false)} className="flex min-h-11 items-center text-base text-white/85 hover:text-white">{label}</a>
           ))}
         </div>

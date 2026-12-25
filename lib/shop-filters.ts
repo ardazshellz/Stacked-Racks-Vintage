@@ -32,10 +32,10 @@ export function productColours(product: Product): string[] {
 }
 
 const PRICES: { label: string; min: number; max: number }[] = [
-  { label: "Under £20", min: 0, max: 20 },
-  { label: "£20 to £39", min: 20, max: 40 },
-  { label: "£40 to £59", min: 40, max: 60 },
-  { label: "£60 and over", min: 60, max: Infinity },
+  { label: "Under £15", min: 0, max: 15 },
+  { label: "£15 to £29", min: 15, max: 30 },
+  { label: "£30 to £44", min: 30, max: 45 },
+  { label: "£45 and over", min: 45, max: Infinity },
 ];
 
 // "Harley Davidson" and "Harley-Davidson" are one brand to a buyer.
@@ -171,6 +171,8 @@ export function filtersFromParams(params: URLSearchParams, products: Product[]):
     sort: sort === "price-low" || sort === "price-high" ? sort : "newest",
   };
   for (const { id } of FACETS) filters[id] = [...new Set(params.getAll(id))];
+  // Old shared links may hold a price range that no longer exists.
+  filters.price = filters.price.filter((label) => PRICES.some((p) => p.label === label));
   // A link to a brand that has sold out shows the rest of the shop instead of an empty page.
   filters.brand = brands.filter((name) => filters.brand.some((b) => brandKey(b) === brandKey(name)));
   return filters;

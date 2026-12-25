@@ -73,7 +73,7 @@ test("Men's combines with a type, and a second tap turns a tab off", () => {
 test("the shop address keeps every choice, and menu links still work", () => {
   const stock = [item({ brand: "Harley-Davidson" }), item({ brand: "Nike" })];
   const read = (query: string) => filtersFromParams(new URLSearchParams(query), stock);
-  const picked = { ...NO_FILTERS, tab: "Joggers & Tracksuit Bottoms", sort: "price-low" as const, gender: ["Mens"], size: ["S", "M"], price: ["£20 to £39"], brand: ["Harley-Davidson"], fit: ["Baggy"] };
+  const picked = { ...NO_FILTERS, tab: "Joggers & Tracksuit Bottoms", sort: "price-low" as const, gender: ["Mens"], size: ["S", "M"], price: ["£15 to £29"], brand: ["Harley-Davidson"], fit: ["Baggy"] };
   assert.deepEqual(read(filtersToParams(picked).toString()), picked);
   assert.deepEqual(read("new=true&gender=Womens"), { ...NO_FILTERS, tab: "new", gender: ["Womens"] });
   assert.equal(read("rare=true").tab, "marquee");

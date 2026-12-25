@@ -9,6 +9,15 @@ export function productMeasurements(product: Product): [string, string][] {
     .filter((entry): entry is [string, string] => Boolean(entry[1]?.trim()));
 }
 
+/** Label sizes that need explaining: jeans marked W/L, and youth M. */
+export function sizeNote(product: Product): string {
+  const label = product.displaySize ?? product.size;
+  const jeans = /W(\d{2})(?:\s*L(\d{2}))?/i.exec(label);
+  if (jeans) return `W${jeans[1]} means a ${jeans[1]} inch waist${jeans[2] ? `, and L${jeans[2]} means a ${jeans[2]} inch inside leg` : ""}.`;
+  if (product.gender === "Kids" && /youths?\W*m\b/i.test(label)) return "Youth M is a children's size, usually worn at about 10 to 12 years. Brands differ, so go by the measurements.";
+  return "";
+}
+
 /** Older listings only have measurements in the description. */
 export function hasMeasurements(product: Product): boolean {
   return productMeasurements(product).length > 0 ||
