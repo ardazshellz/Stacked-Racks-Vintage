@@ -67,7 +67,7 @@ export default function OnTheRail({ products, onSelect }: { products: Product[];
   const hasBack = SHAPES[String(item.id)]?.back != null;
 
   return (
-    <section aria-labelledby="on-the-rail-heading" className="relative isolate overflow-hidden border-t border-white/5 bg-[radial-gradient(55%_65%_at_50%_30%,#2a1608_0%,#0a0a0a_72%)] py-16 sm:py-20">
+    <section aria-labelledby="on-the-rail-heading" className="relative isolate overflow-hidden border-t border-white/5 bg-[radial-gradient(55%_65%_at_50%_30%,#2a1608_0%,#0a0a0a_72%)] pb-10 pt-16 sm:pb-16 sm:pt-20">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <h2 id="on-the-rail-heading" className="font-display text-white text-4xl sm:text-5xl font-extrabold uppercase leading-[0.9]">
           Fresh off the rack

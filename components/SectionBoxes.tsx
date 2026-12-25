@@ -8,7 +8,7 @@ export const SECTIONS = [
 
 export default function SectionBoxes() {
   return (
-    <section className="bg-[#0a0a0a] border-b border-white/5 py-12 px-4 sm:px-6 lg:px-8">
+    <section className="bg-[#0a0a0a] border-b border-white/5 py-9 sm:py-11 px-4 sm:px-6 lg:px-8">
       <div className="max-w-7xl mx-auto">
         <h2 className="font-display text-white text-4xl sm:text-5xl font-extrabold uppercase leading-[0.9] mb-7">
           Shop by section

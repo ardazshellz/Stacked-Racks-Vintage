@@ -113,7 +113,7 @@ export function ReviewRail() {
 
 export default function CustomerReviews() {
   return (
-    <section aria-labelledby="customer-reviews-heading" className="border-t border-white/5 bg-[#080808] py-12 sm:py-16">
+    <section aria-labelledby="customer-reviews-heading" className="border-t border-white/5 bg-[#080808] py-10 sm:py-14">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <p className="mb-3 text-center text-[10px] font-black uppercase tracking-[0.3em] text-[#E8500A]">Vinted Feedback · Rated 4.8</p>
         <h2 id="customer-reviews-heading" className="text-center text-2xl font-black tracking-wider text-white sm:text-3xl" style={{ fontFamily: "var(--font-playfair-display), serif" }}>

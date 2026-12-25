@@ -174,7 +174,7 @@ export default function HomePageClient({ initialProducts }: { initialProducts: P
 
       {/* ── Browse section ── */}
       <div id="shop" className="scroll-mt-[92px] border-t border-white/5">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 pb-3 pt-10 sm:px-6 lg:px-8">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 pb-3 pt-8 sm:pt-9 sm:px-6 lg:px-8">
           <h2 className="font-display text-4xl font-extrabold uppercase leading-[0.9] text-white sm:text-5xl">
             {shopTitle(filters) || "Shop all"} <span className="text-[#E8500A]" aria-live="polite">({filtered.length})</span>
           </h2>
