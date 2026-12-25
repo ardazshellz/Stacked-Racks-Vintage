@@ -27,11 +27,11 @@ export default function PosterHero({ products }: { products: Product[] }) {
   return (
     <section
       aria-labelledby="poster-heading"
-      className="relative overflow-hidden border-b-2 border-[#0a0a0a] bg-[#F5C300] pt-[92px] pb-4 text-[#0a0a0a] [--f:29.5vw] md:[--f:min(17vw,300px,27svh)]"
+      className="relative overflow-hidden border-b-2 border-[#0a0a0a] bg-[#F5C300] pt-[92px] pb-8 md:pb-4 text-[#0a0a0a] [--f:29.5vw] md:[--f:min(17vw,300px,27svh)]"
     >
-      <h1 id="poster-heading" className="whitespace-nowrap pt-3 text-center font-display text-[length:var(--f)] font-black uppercase leading-[0.79]">
+      <h1 id="poster-heading" className="whitespace-nowrap pt-6 md:pt-3 text-center font-display text-[length:var(--f)] font-black uppercase leading-[0.79]">
         <span className="block">Winter</span>{" "}
-        <span className="mt-[0.035em] block text-[0.858em]">Jackets</span>
+        <span className="mt-[0.07em] block md:mt-[0.035em] text-[0.858em]">Jackets</span>
       </h1>
 
       <Link
@@ -53,7 +53,7 @@ export default function PosterHero({ products }: { products: Product[] }) {
       </Link>
 
       <div className="relative z-20 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="mt-3 xl:-mt-20 grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-3 md:grid-cols-[1fr_auto_auto] md:gap-x-6">
+        <div className="mt-7 grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-6 md:mt-3 xl:-mt-20 md:grid-cols-[1fr_auto_auto] md:gap-x-6">
           <p className="text-base font-semibold leading-snug md:max-w-[17ch] md:text-lg" aria-live="polite">
             {title}
             <span className="block font-normal">{productSizeLabel(jacket)}</span>
@@ -67,7 +67,7 @@ export default function PosterHero({ products }: { products: Product[] }) {
           </Link>
         </div>
 
-        <div className="mt-3 flex flex-col items-center gap-2 md:grid md:grid-cols-[1fr_auto_1fr]">
+        <div className="mt-7 flex flex-col items-center gap-5 md:mt-3 md:grid md:gap-2 md:grid-cols-[1fr_auto_1fr]">
           <div className="flex gap-2 md:col-start-2" role="group" aria-label="Choose a jacket">
             {jackets.length > 1 && jackets.map((p) => (
               <button

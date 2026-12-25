@@ -67,15 +67,15 @@ export default function OnTheRail({ products, onSelect }: { products: Product[];
   const hasBack = SHAPES[String(item.id)]?.back != null;
 
   return (
-    <section aria-labelledby="on-the-rail-heading" className="relative overflow-hidden border-t border-white/5 bg-[radial-gradient(55%_65%_at_50%_30%,#2a1608_0%,#0a0a0a_72%)] py-12 sm:py-16">
+    <section aria-labelledby="on-the-rail-heading" className="relative isolate overflow-hidden border-t border-white/5 bg-[radial-gradient(55%_65%_at_50%_30%,#2a1608_0%,#0a0a0a_72%)] py-16 sm:py-20">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <h2 id="on-the-rail-heading" className="font-display text-white text-4xl sm:text-5xl font-extrabold uppercase leading-[0.9]">
           Fresh off the rack
         </h2>
-        <p className="mt-2 text-sm text-[#aaa]">Marquee and standout pieces. Scroll along the rail; the one in the middle turns to face you.</p>
+        <p className="mt-4 text-sm leading-relaxed text-[#aaa]">Marquee and standout pieces. Scroll along the rail; the one in the middle turns to face you.</p>
       </div>
 
-      <div className="relative mt-8">
+      <div className="relative mt-10">
         {/* The rail itself stays put; the clothes slide along it. */}
         <div className="pointer-events-none absolute inset-x-0 top-[9px] z-[60] h-2 bg-gradient-to-b from-[#f4f4f4] via-[#9a9a9a] to-[#3d3d3d] shadow-[0_4px_8px_rgba(0,0,0,.7)]" />
         <div
@@ -151,17 +151,17 @@ export default function OnTheRail({ products, onSelect }: { products: Product[];
           className="absolute right-3 top-1/2 z-[70] hidden h-11 w-11 -translate-y-1/2 place-items-center rounded-full border border-white/30 bg-[#0a0a0a]/70 text-white transition-colors hover:border-[#E8500A] hover:text-[#E8500A] disabled:opacity-30 sm:right-8 sm:grid">→</button>
       </div>
 
-      <div className="mx-auto mt-2 max-w-xl px-4 text-center" aria-live="polite">
+      <div className="mx-auto mt-4 max-w-xl px-4 text-center" aria-live="polite">
         {/* Always two lines tall, so the buttons stay put as you move along the rail. */}
-        <h3 className="flex h-[1.9em] items-center justify-center font-display text-[27px] font-extrabold uppercase leading-[0.95] text-white sm:text-4xl"><span className="line-clamp-2">{websiteProductTitle(item.name)}</span></h3>
-        <p className="mt-2 truncate text-sm text-[#aaa]">{item.brand} · Fits {productSizeLabel(item)}{item.era ? ` · ${item.era}` : ""} · £{item.price}</p>
-        <div className="mx-auto mt-5 flex max-w-sm flex-col gap-2 sm:flex-row">
+        <h3 className="flex h-[2.1em] items-center justify-center font-display text-[27px] font-extrabold uppercase leading-[1.05] text-white sm:text-4xl"><span className="line-clamp-2">{websiteProductTitle(item.name)}</span></h3>
+        <p className="mt-4 truncate text-sm text-[#aaa]">{item.brand} · Fits {productSizeLabel(item)}{item.era ? ` · ${item.era}` : ""} · £{item.price}</p>
+        <div className="mx-auto mt-7 flex max-w-sm flex-col gap-3 sm:flex-row">
           <AddToCartButton product={item} className="flex-1 bg-[#E8500A] py-3 text-[11px] font-black tracking-[0.14em] text-white transition-colors hover:bg-[#F5C300] hover:text-black" />
           <button type="button" onClick={() => onSelect(item)} className="flex-1 border border-white/30 py-3 text-[11px] font-black tracking-[0.14em] text-white transition-colors hover:border-[#E8500A] hover:text-[#E8500A]">
             QUICK VIEW
           </button>
         </div>
-        <div className="mt-4 flex h-11 items-center justify-center gap-6">
+        <div className="mt-6 flex h-11 items-center justify-center gap-6">
           {hasBack && (
             <button type="button" onClick={() => setShowBack(!showBack)} aria-pressed={showBack}
               className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[#F5C300]/60 px-5 text-xs font-black tracking-[0.14em] text-[#F5C300] transition-colors hover:bg-[#F5C300] hover:text-black">

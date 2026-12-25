@@ -25,7 +25,7 @@ function MarqueeRow() {
 
 export default function MarqueeBanner() {
   return (
-    <div className="bg-[#F5C300] border-b border-[#0a0a0a] overflow-hidden py-2 select-none">
+    <div className="bg-[#F5C300] border-b border-[#0a0a0a] overflow-hidden py-3 select-none">
       <div className="animate-info-ticker flex w-max whitespace-nowrap shrink-0">
         <MarqueeRow />
         <span aria-hidden="true" className="contents"><MarqueeRow /></span>
