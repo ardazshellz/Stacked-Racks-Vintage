@@ -40,6 +40,7 @@ export default function PosterHero({ products }: { products: Product[] }) {
         aria-hidden="true"
         className="relative z-10 mx-auto mt-[calc(var(--f)*-0.42)] block h-[74vw] w-[92vw] md:h-[min(33vw,500px,46svh)] md:w-[min(44vw,660px)]"
       >
+        {/* No drop-shadow: iPhones leave pieces of the old one behind when the jacket changes, which shows as yellow boxes. */}
         <Image
           key={jacket.id}
           src={`/rail/${jacket.id}.webp`}
@@ -48,7 +49,7 @@ export default function PosterHero({ products }: { products: Product[] }) {
           priority
           unoptimized
           decoding="sync"
-          className="object-contain drop-shadow-[0_18px_18px_rgba(0,0,0,.4)]"
+          className="object-contain"
         />
       </Link>
 
