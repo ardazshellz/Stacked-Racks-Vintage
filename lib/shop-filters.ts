@@ -117,14 +117,19 @@ export function pickGender(products: Product[], filters: ShopFilters, gender: st
   return { ...filters, gender: [gender], size: filters.size.filter((s) => sizes.includes(s)) };
 }
 
-export function shopTabs(products: Product[]): { value: string; label: string }[] {
+type Tab = { value: string; label: string };
+
+/** Who it is for (plus the two collections) on the first row, what it is on the second. Types follow the gender picked. */
+export function shopTabs(products: Product[], filters: ShopFilters = NO_FILTERS): { sections: Tab[]; types: Tab[] } {
   const stock = products.filter((p) => p.stock > 0);
-  const count = (tab: string) => stock.filter((p) => (isGender(tab) ? matchesFacet(p, "gender", tab, NO_FILTERS) : matchesTab(p, tab))).length;
-  return [
-    "all", "new", ...GENDERS,
-    ...[...CATEGORIES].sort((a, b) => count(b) - count(a)),
-    "marquee",
-  ].filter((tab) => count(tab) > 0).map((value) => ({ value, label: tabLabel(value) }));
+  const inGender = filters.gender.length ? stock.filter((p) => filters.gender.some((g) => matchesFacet(p, "gender", g, NO_FILTERS))) : stock;
+  const count = (tab: string, from = stock) => from.filter((p) => (isGender(tab) ? matchesFacet(p, "gender", tab, NO_FILTERS) : matchesTab(p, tab))).length;
+  const tabs = (values: string[]) => values.map((value) => ({ value, label: tabLabel(value) }));
+  return {
+    sections: tabs(["all", ...GENDERS, "new", "marquee"].filter((tab) => count(tab) > 0)),
+    // The type already picked stays, so it can be switched off.
+    types: tabs([...CATEGORIES].filter((tab) => tab === filters.tab || count(tab, inGender) > 0).sort((a, b) => count(b, inGender) - count(a, inGender))),
+  };
 }
 
 export function tabLabel(tab: string): string {

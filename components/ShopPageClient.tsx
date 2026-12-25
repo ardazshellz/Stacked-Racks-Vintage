@@ -86,7 +86,7 @@ function ShopContent({ initialProducts }: { initialProducts: Product[] }) {
       </div>
 
       <div className="scroll-mt-[92px]">
-        <ShopFilterBar products={products} filters={filters} onChange={(next) => goTo(next, searchQuery)} search={searchQuery} onClear={clearAll} />
+        <ShopFilterBar products={products} filters={filters} onChange={(next) => goTo(next, searchQuery)} search={searchQuery} onClearSearch={() => { setSearchQuery(""); goTo(filters, ""); }} onClear={clearAll} />
 
         <div className="mx-auto max-w-7xl px-4 py-4 sm:px-6 lg:px-8">
             {filtered.length === 0 ? (

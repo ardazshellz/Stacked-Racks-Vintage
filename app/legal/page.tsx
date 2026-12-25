@@ -71,7 +71,7 @@ export default function LegalPage() {
             </p>
           </Section>
 
-          <Section title="Returns & Refunds">
+          <div id="returns" className="scroll-mt-28" /><Section title="Returns & Refunds">
             <p>
               Under the Consumer Contracts Regulations 2013 and Consumer Rights Act 2015, you
               have the right to cancel and return most items purchased online within 14 days of
@@ -88,8 +88,8 @@ export default function LegalPage() {
               significantly not as described.
             </p>
             <p>
-              Vintage items with wear consistent with their age, as described in the listing,
-              do not qualify for a return on the basis of that wear alone.
+              Wear that we described in the listing is not counted as a fault. You can still
+              change your mind and return the item within 14 days, but you would pay the return postage.
             </p>
           </Section>
 

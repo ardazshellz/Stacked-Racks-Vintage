@@ -24,7 +24,7 @@ const SIGNALS = [
       </svg>
     ),
     title: "Secure Checkout",
-    sub: "SSL Protected · Buyer Safe",
+    sub: "Card payments handled by Stripe",
   },
 ];
 
@@ -40,7 +40,7 @@ export default function TrustStrip() {
               </div>
               <div>
                 <p className="font-display text-white text-xl font-extrabold uppercase tracking-[0.03em] leading-none">{title}</p>
-                <p className="font-plexmono text-[#888] text-[11px] mt-1.5 tracking-[0.06em] uppercase">{sub}</p>
+                <p className="text-[#b5b0a8] text-sm mt-1.5">{sub}</p>
               </div>
             </div>
           ))}

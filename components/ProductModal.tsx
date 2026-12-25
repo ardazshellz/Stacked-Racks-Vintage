@@ -8,7 +8,8 @@ import { getVintedItemUrl, Product, isNew, productGenderLabel, productSizeLabel,
 import { trackEvent } from "@/lib/analytics";
 import { trackMetaEvent } from "@/lib/meta-pixel";
 import { productPath } from "@/lib/product-url";
-import { buyButtonDeliveryText, FREE_SHIPPING_THRESHOLD, qualifiesForFreeShipping } from "@/lib/shipping";
+import { buyButtonDeliveryText } from "@/lib/shipping";
+import { hasMeasurements, NO_MEASUREMENTS } from "@/lib/sizing";
 import AddToCartButton from "./AddToCartButton";
 
 interface Props { product: Product; onClose: () => void }
@@ -148,17 +149,21 @@ export default function ProductModal({ product, onClose }: Props) {
             <div className="bg-emerald-500/[0.06] border border-emerald-500/20 p-3 mb-5 space-y-1.5 text-xs">
               <p className="text-emerald-300 font-bold">● In stock · Dispatches within 24–48 hours</p>
               <p className="text-[#bbb]">Estimated UK delivery in 2–4 working days</p>
-              <p className="text-[#bbb]">14-day returns · <Link href="/legal" className="underline text-white">View returns policy</Link></p>
+              <p className="text-[#bbb]">14-day returns · <Link href="/legal#returns" className="underline text-white">View returns policy</Link></p>
             </div>
 
-            <div className="flex items-center justify-between mb-5 mt-auto"><span className="text-[#E8500A] font-black text-3xl">£{product.price.toFixed(2)}</span><div className="text-right">{qualifiesForFreeShipping(product.price) ? <><p className="text-emerald-300 text-xs font-bold">Free UK shipping</p><p className="text-[#8a8a8a] text-[11px]">applied at checkout</p></> : <><p className="text-[#bbb] text-xs">£{(FREE_SHIPPING_THRESHOLD - product.price).toFixed(2)} from free shipping</p><p className="text-[#8a8a8a] text-[11px]">UK orders from £{FREE_SHIPPING_THRESHOLD}</p></>}</div></div>
-
-            <div className="sticky bottom-0 z-10 bg-[#111] border-t border-white/10 pt-3 pb-1 space-y-2">
-              <AddToCartButton product={product} className="w-full bg-[#E8500A] text-white font-black text-xs tracking-[0.2em] uppercase py-4 hover:bg-[#c94009] transition-colors shadow-[0_4px_24px_rgba(232,80,10,0.3)]" />
-              <a href={`/checkout?item=${product.id}`} className="flex items-center justify-center w-full border border-[#E8500A]/60 text-[#E8500A] font-black text-xs tracking-[0.18em] uppercase py-3 hover:bg-[#E8500A]/10 transition-colors">BUY THIS ITEM NOW</a>
-              <p className="text-sm text-[#c9c2b8]">{buyButtonDeliveryText(product.price)}</p>
+            <div className="mb-3">
+              {!hasMeasurements(product) && <p className="mb-3 text-sm text-[#c9c2b8]">{NO_MEASUREMENTS}</p>}
               <Link href={productPath(product)} className="flex items-center justify-center w-full text-white/80 font-bold text-[11px] tracking-[0.15em] uppercase py-2 hover:text-white transition-colors">Open full product page →</Link>
               <a href={vintedItemUrl ?? "https://www.vinted.co.uk/member/59714764-stackedracks"} target="_blank" rel="noopener noreferrer" className="flex items-center justify-center w-full text-[#888] font-bold text-[11px] tracking-[0.15em] uppercase py-2 hover:text-white transition-colors">{vintedItemUrl ? "View this item on Vinted ↗" : "View our Vinted shop ↗"}</a>
+            </div>
+            <div className="sticky bottom-0 z-10 -mx-5 mt-auto border-t border-white/15 bg-[#111] px-5 pb-2 pt-3 sm:-mx-7 sm:px-7">
+              <p className="mb-2.5 flex flex-wrap items-baseline gap-x-3"><span className="font-display text-3xl font-extrabold leading-none text-[#FF6A24]">£{product.price.toFixed(2)}</span><span className="text-sm font-semibold text-white">Fits {productSizeLabel(product)}</span></p>
+              <div className="grid grid-cols-2 gap-2">
+                <AddToCartButton product={product} className="min-h-12 w-full bg-[#E8500A] text-sm font-bold uppercase tracking-wider text-[#0a0a0a] transition-colors hover:bg-[#FF6A24]" />
+                <a href={`/checkout?item=${product.id}`} className="flex min-h-12 items-center justify-center border border-[#F5C300] text-sm font-bold uppercase tracking-wider text-[#F5C300] transition-colors hover:bg-[#F5C300] hover:text-[#0a0a0a]">Buy now</a>
+              </div>
+              <p className="mt-2 text-sm text-[#c9c2b8]">{buyButtonDeliveryText(product.price)}</p>
             </div>
             <p className="text-center text-[#8a8a8a] text-[11px] mt-3">Secure Stripe checkout · Cards, Apple Pay and Google Pay where available</p>
           </div>

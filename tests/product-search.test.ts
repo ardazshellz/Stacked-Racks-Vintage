@@ -44,3 +44,21 @@ test("tee, t-shirt and tshirt find the same items", () => {
   for (const query of ["harley tee", "harley tshirt", "harley t-shirts"]) assert.equal(productMatchesSearch(harley, query), true, query);
   assert.equal(productMatchesSearch(item("Nike Spellout Tee", "Nike"), "nike t-shirt"), true);
 });
+
+test("size, gender and type words work without being typed into the listing", () => {
+  const medium = item("Dickies Parka – Men's M", "Dickies", { gender: "Mens" });
+  for (const q of ["medium jacket", "mens medium jackets", "jacket size M", "men's coat", "medi"]) assert.equal(productMatchesSearch(medium, q), true, q);
+  for (const q of ["large jacket", "womens jacket", "small"]) assert.equal(productMatchesSearch(medium, q), false, q);
+  const xl = item("Nike Hoodie", "Nike", { size: "XL", category: "Hoodies", gender: "Mens" });
+  for (const q of ["extra large hoodie", "xl hoodie", "x-large nike"]) assert.equal(productMatchesSearch(xl, q), true, q);
+  assert.equal(productMatchesSearch(xl, "large hoodie"), false);
+  assert.equal(productMatchesSearch(xl, "l hoodie"), false);
+});
+
+test("UK sizes and pieces for both genders use the right size", () => {
+  const acg = item("Nike ACG Jacket", "Nike", { gender: "Womens", displaySize: "Women's M / 10-12" });
+  for (const q of ["size 10", "uk 12 jacket", "ladies medium"]) assert.equal(productMatchesSearch(acg, q), true, q);
+  const both = item("Kappa Jacket", "Kappa", { gender: "Mens", size: "S", secondaryGender: "Womens", secondarySize: "M", displaySize: "Men's S / Women's M" });
+  assert.equal(productMatchesSearch(both, "womens medium jacket"), true);
+  assert.equal(productMatchesSearch(both, "mens medium jacket"), false);
+});

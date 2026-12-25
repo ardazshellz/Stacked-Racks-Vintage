@@ -11,6 +11,7 @@ import { getPublicProduct, getPublicProducts } from "@/lib/server/catalog";
 import { isAdminRequest } from "@/lib/server/admin-auth";
 import { productPath, productSlug } from "@/lib/product-url";
 import { buyButtonDeliveryText, calculatePostage } from "@/lib/shipping";
+import { hasMeasurements, NO_MEASUREMENTS, productMeasurements } from "@/lib/sizing";
 import { getVintedItemUrl, publicProduct, productGenderLabel, productSizeLabel, websiteProductTitle } from "@/lib/products";
 
 export const dynamic = "force-dynamic";
@@ -47,7 +48,7 @@ export default async function ProductPage({ params }: Props) {
   const details = product.garmentDetails;
   const vintedItemUrl = getVintedItemUrl(product);
   const displayTitle = websiteProductTitle(product.name);
-  const measurements = [["Pit to pit", details?.pitToPit], ["Length", details?.length], ["Sleeve", details?.sleeve]].filter((entry): entry is [string, string] => Boolean(entry[1]));
+  const measurements = productMeasurements(product);
   const base = process.env.NEXT_PUBLIC_BASE_URL ?? "https://stackedracksvintage.co.uk";
   const jsonLd = {
     "@context": "https://schema.org",
@@ -90,15 +91,18 @@ export default async function ProductPage({ params }: Props) {
           <p className="mt-2 flex items-center gap-2 text-[15px] text-[#cfe9da]">{product.stock > 0 ? <><i className="inline-block size-2 rounded-full bg-[#5BC48A]" aria-hidden="true" />In stock. One-off piece.</> : <span className="text-[#c9c2b8]">This piece has sold</span>}</p>
           <div className="mt-5">
             <p className="mb-2 text-[15px] font-bold">Size</p>
-            <div className="flex flex-wrap items-center gap-3"><span className="inline-flex min-h-12 min-w-24 items-center justify-center border-2 border-[#EDE8DF] bg-[#EDE8DF] px-4 font-bold text-[#0a0a0a]">{productSizeLabel(product)}</span><SizeGuideLink /></div>
+            <div className="flex flex-wrap items-center gap-3"><span className="inline-flex min-h-12 min-w-24 items-center justify-center border-2 border-[#EDE8DF] bg-[#EDE8DF] px-4 font-bold text-[#0a0a0a]">{productSizeLabel(product)}</span><SizeGuideLink product={product} /></div>
           </div>
-          {product.stock > 0 ? <div className="mt-5 grid gap-2.5"><AddToCartButton product={product} className="w-full min-h-[52px] bg-[#E8500A] text-[#0a0a0a] font-bold text-base tracking-[0.08em] uppercase hover:bg-[#FF6A24] transition-colors" /><Link href={`/checkout?item=${product.id}`} className="min-h-[52px] border-2 border-[#F5C300] text-[#F5C300] flex items-center justify-center font-bold text-base tracking-[0.08em] uppercase hover:bg-[#F5C300] hover:text-[#0a0a0a] transition-colors">Buy now</Link><p className="text-sm text-[#c9c2b8]">{buyButtonDeliveryText(product.price)}</p></div> : <Link href="/shop" className="mt-5 min-h-[52px] flex items-center justify-center border border-white/20 text-white font-bold uppercase text-sm tracking-widest">Browse available pieces</Link>}
+          {product.stock > 0 ? <div className="mt-5 grid gap-2.5"><AddToCartButton product={product} className="w-full min-h-[52px] bg-[#E8500A] text-[#0a0a0a] font-bold text-base tracking-[0.08em] uppercase hover:bg-[#FF6A24] transition-colors" /><Link href={`/checkout?item=${product.id}`} className="min-h-[52px] border-2 border-[#F5C300] text-[#F5C300] flex items-center justify-center font-bold text-base tracking-[0.08em] uppercase hover:bg-[#F5C300] hover:text-[#0a0a0a] transition-colors">Buy now</Link><div className="space-y-1 text-[15px] leading-relaxed text-[#ddd6cb]"><p>{buyButtonDeliveryText(product.price)}</p><p>Sent within 24–48 hours, then 2–4 working days in the UK.</p><p><Link href="/legal#returns" className="underline underline-offset-4 hover:text-white">How returns work</Link> <span aria-hidden="true">·</span> <Link href="/contact" className="underline underline-offset-4 hover:text-white">Ask a question</Link></p></div></div> : <Link href="/shop" className="mt-5 min-h-[52px] flex items-center justify-center border border-white/20 text-white font-bold uppercase text-sm tracking-widest">Browse available pieces</Link>}
           {isOwner && <OwnerSalePanel productId={String(product.id)} price={product.price} costPrice={product.costPrice} boughtFrom={product.source} costTaxYear={product.costTaxYear} sold={product.stock <= 0} />}
           {vintedItemUrl && <a href={vintedItemUrl} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex min-h-12 items-center text-[#a39b90] hover:text-white text-[15px]">View this item on Vinted</a>}
         </section>
       </div>
       <div className="mt-10 grid gap-8 border-t border-white/10 pt-8 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:gap-10">
-        <div><h2 className="mb-3 text-3xl font-extrabold uppercase" style={{ fontFamily: "var(--font-big-shoulders), Impact, sans-serif" }}>Details</h2><div className="space-y-3 text-[17px] leading-relaxed text-[#ddd6cb] max-w-[62ch]">{product.description.split("\n").filter(Boolean).map((line) => <p key={line}>{line}</p>)}</div></div>
+        <div><h2 className="mb-3 text-3xl font-extrabold uppercase" style={{ fontFamily: "var(--font-big-shoulders), Impact, sans-serif" }}>Details</h2><div className="space-y-3 text-[17px] leading-relaxed text-[#ddd6cb] max-w-[62ch]">{product.description.split("\n").filter(Boolean).map((line) => <p key={line}>{line}</p>)}
+          {!hasMeasurements(product) && <p className="border border-white/15 p-4">{NO_MEASUREMENTS}</p>}
+          {/rework/i.test(product.name) && <p className="border border-white/15 p-4"><strong>What reworked means:</strong> this piece was made from other garments that could not be sold or used as they were, recycled into one.</p>}
+        </div></div>
         <dl className="grid grid-cols-2 border-l border-t border-white/10 self-start">
           {[["Fits", productSizeLabel(product)], ["Era", product.era], ["Condition", product.condition], ["Fit", product.fit], ...measurements].map(([label, value]) => <div key={label} className="border-b border-r border-white/10 p-4"><dt className="text-sm text-[#a39b90]">{label}</dt><dd className="mt-0.5 text-[17px] font-bold">{value}</dd></div>)}
           {details?.flaws && <div className="col-span-2 border-b border-r border-white/10 p-4"><dt className="text-sm text-[#a39b90]">Condition notes</dt><dd className="mt-0.5 text-[17px] font-bold">{details.flaws}</dd></div>}

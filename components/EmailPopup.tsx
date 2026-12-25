@@ -5,6 +5,9 @@ import { usePathname } from "next/navigation";
 
 const SUBSCRIBED_KEY = "sr_email_subscribed";
 const DISMISSED_KEY = "sr_email_popup_dismissed";
+const VISIT_KEY = "sr_visit_started";
+const WAIT_MS = 45_000;
+const CLOSED_FOR_MS = 30 * 24 * 60 * 60 * 1000;
 const FADE_DURATION_MS = 300;
 const EXCLUDED_ROUTES = ["/admin", "/checkout", "/cart", "/order-confirmation", "/order-status", "/unsubscribe", "/legal"];
 
@@ -37,7 +40,7 @@ export default function EmailPopup() {
   const dismiss = useCallback(() => {
     if (closingRef.current) return;
     closingRef.current = true;
-    sessionStorage.setItem(DISMISSED_KEY, "1");
+    localStorage.setItem(DISMISSED_KEY, String(Date.now()));
     setActive(false);
     if (frameRef.current !== null) window.cancelAnimationFrame(frameRef.current);
     frameRef.current = null;
@@ -76,10 +79,19 @@ export default function EmailPopup() {
       }, 0);
       return () => window.clearTimeout(timer);
     }
-    if (localStorage.getItem(SUBSCRIBED_KEY) || sessionStorage.getItem(DISMISSED_KEY)) return;
-    const timer = window.setTimeout(() => {
-      if (!sessionStorage.getItem(DISMISSED_KEY)) open();
-    }, 2000);
+    const closedRecently = () => Date.now() - Number(localStorage.getItem(DISMISSED_KEY) ?? 0) < CLOSED_FOR_MS;
+    if (localStorage.getItem(SUBSCRIBED_KEY) || closedRecently()) return;
+    const started = Number(sessionStorage.getItem(VISIT_KEY)) || Date.now();
+    sessionStorage.setItem(VISIT_KEY, String(started));
+    // Offered once someone has had time to look round, and never on top of a choice they are making.
+    let timer = 0;
+    const offer = () => {
+      const busy = document.querySelector("dialog[open], [role=dialog]") || document.activeElement?.matches("input, textarea, select") ||
+        !localStorage.getItem("sr_cookie_consent");
+      if (busy) timer = window.setTimeout(offer, 5000);
+      else if (!closedRecently()) open();
+    };
+    timer = window.setTimeout(offer, Math.max(WAIT_MS - (Date.now() - started), 5000));
     return () => window.clearTimeout(timer);
   }, [excluded, open]);
 
