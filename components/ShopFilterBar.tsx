@@ -215,7 +215,7 @@ export default function ShopFilterBar({ products, filters, onChange, search = ""
             <button type="button" aria-haspopup="dialog" aria-label={`All filters and sort${total ? `, ${total} on` : ""}`} onClick={() => setOpen("all")}
               className={`${button} ${total ? "border-[#E8500A] text-white" : "border-white/30 text-white hover:border-white"}`}>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className="h-5 w-5" aria-hidden="true"><path d="M2 8h4m4 0h12M2 16h12m4 0h4" /><circle cx="8" cy="8" r="2.2" /><circle cx="16" cy="16" r="2.2" /></svg>
-              Sort
+              Sort &amp; filter
               {total > 0 && <span className="grid h-5 min-w-5 place-items-center bg-[#E8500A] px-1 text-xs font-bold text-[#0a0a0a]">{total}</span>}
             </button>
             {/* Gender has its own tabs above; it is still in the full filter sheet. */}
