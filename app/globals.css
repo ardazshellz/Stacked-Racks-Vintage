@@ -121,3 +121,9 @@ body {
   to { transform: rotateY(9deg); }
 }
 .rail-sway { animation: rail-sway 4.5s ease-in-out infinite alternate; }
+
+/* Shop filter sheet: slides up when opened, and the page behind stays still. */
+@keyframes filter-sheet-in { from { transform: translateY(48px); opacity: 0; } }
+.filter-sheet[open] { animation: filter-sheet-in .24s cubic-bezier(.2,.8,.2,1); }
+html:has(.filter-sheet[open]) { overflow: hidden; }
+@media (prefers-reduced-motion: reduce) { .filter-sheet[open] { animation: none; } }
