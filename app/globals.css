@@ -38,15 +38,6 @@ body {
   }
 }
 
-/* Sidebar filters scroll on their own, with a visible thin scrollbar */
-.sidebar-scroll {
-  scrollbar-width: thin;
-  scrollbar-color: #E8500A #2a2622;
-}
-.sidebar-scroll::-webkit-scrollbar { width: 8px; }
-.sidebar-scroll::-webkit-scrollbar-track { background: #2a2622; }
-.sidebar-scroll::-webkit-scrollbar-thumb { background: #E8500A; }
-
 /* Hide scrollbar for filter/section nav overflow */
 .scrollbar-none::-webkit-scrollbar {
   display: none;
@@ -121,3 +112,9 @@ body {
   to { transform: rotateY(9deg); }
 }
 .rail-sway { animation: rail-sway 4.5s ease-in-out infinite alternate; }
+
+/* Shop filter sheet: slides up when opened, and the page behind stays still. */
+@keyframes filter-sheet-in { from { transform: translateY(48px); opacity: 0; } }
+.filter-sheet[open] { animation: filter-sheet-in .24s cubic-bezier(.2,.8,.2,1); }
+html:has(.filter-sheet[open]) { overflow: hidden; }
+@media (prefers-reduced-motion: reduce) { .filter-sheet[open] { animation: none; } }

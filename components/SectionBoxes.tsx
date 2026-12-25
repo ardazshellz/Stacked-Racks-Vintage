@@ -1,14 +1,14 @@
 // focus = background-position for the shop page banner. Men's lifts 2vw so the left man's hair touches the top edge.
 export const SECTIONS = [
-  { id: "new-in",  label: "New In",  sub: "Added in the last 14 days", href: "/shop?new=true",     image: "/section-new-in.jpg",  focus: "center 25%" },
+  { id: "new-in",  label: "New In",  sub: "Last 14 days", href: "/shop?new=true",     image: "/section-new-in.jpg",  focus: "center 25%" },
   { id: "mens",    label: "Men's",   sub: "All menswear",       href: "/shop?gender=Mens",  image: "/section-mens.jpg",    focus: "center -2vw" },
   { id: "womens",  label: "Women's", sub: "All womenswear",     href: "/shop?gender=Womens",image: "/section-womens.jpg",  focus: "center 25%" },
-  { id: "marquee", label: "Marquee", sub: "Featured standout pieces", href: "/shop?rare=true",image: "/section-marquee.jpg", focus: "center 25%" },
+  { id: "marquee", label: "Marquee", sub: "Standout pieces", href: "/shop?rare=true",image: "/section-marquee.jpg", focus: "center 25%" },
 ] as const;
 
 export default function SectionBoxes() {
   return (
-    <section className="bg-[#0a0a0a] border-b border-white/5 py-12 px-4 sm:px-6 lg:px-8">
+    <section className="bg-[#0a0a0a] border-b border-white/5 py-9 sm:py-11 px-4 sm:px-6 lg:px-8">
       <div className="max-w-7xl mx-auto">
         <h2 className="font-display text-white text-4xl sm:text-5xl font-extrabold uppercase leading-[0.9] mb-7">
           Shop by section
@@ -36,7 +36,7 @@ export default function SectionBoxes() {
                   <h3 className="font-display text-white text-3xl sm:text-4xl font-extrabold uppercase leading-[0.9] mb-1">
                     {box.label}
                   </h3>
-                  <p className="font-plexmono text-[#F5C300] text-[10px] sm:text-[11px] tracking-[0.08em] uppercase transition-colors duration-200">
+                  <p className="whitespace-nowrap font-plexmono text-[#F5C300] text-[10px] sm:text-[11px] tracking-[0.08em] uppercase transition-colors duration-200">
                     {box.sub}
                   </p>
                 </div>

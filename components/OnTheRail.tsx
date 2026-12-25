@@ -13,6 +13,8 @@ const SHAPES = CUTOUTS as Record<string, { back: number | null }>;
 // Garment thickness in px, built from stacked copies of the cut-out so side-on pieces look solid.
 const DEPTH = 18;
 const LAYERS = 4;
+// Far enough forward that a swaying sleeve never cuts through the price tag.
+const LABEL_Z = 48;
 const SHADE = "linear-gradient(90deg, rgba(0,0,0,.5), rgba(0,0,0,0) 28%, rgba(255,255,255,.07) 50%, rgba(0,0,0,0) 72%, rgba(0,0,0,.5))";
 
 function Hanger({ clip }: { clip: boolean }) {
@@ -65,15 +67,15 @@ export default function OnTheRail({ products, onSelect }: { products: Product[];
   const hasBack = SHAPES[String(item.id)]?.back != null;
 
   return (
-    <section aria-labelledby="on-the-rail-heading" className="relative overflow-hidden border-t border-white/5 bg-[radial-gradient(55%_65%_at_50%_30%,#2a1608_0%,#0a0a0a_72%)] py-12 sm:py-16">
+    <section aria-labelledby="on-the-rail-heading" className="relative isolate overflow-hidden border-t border-white/5 bg-[radial-gradient(55%_65%_at_50%_30%,#2a1608_0%,#0a0a0a_72%)] pb-10 pt-16 sm:pb-16 sm:pt-20">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <h2 id="on-the-rail-heading" className="font-display text-white text-4xl sm:text-5xl font-extrabold uppercase leading-[0.9]">
           Fresh off the rack
         </h2>
-        <p className="mt-2 text-sm text-[#aaa]">Marquee and standout pieces. Scroll along the rail; the one in the middle turns to face you.</p>
+        <p className="mt-4 text-sm leading-relaxed text-[#aaa]">Marquee and standout pieces. Scroll along the rail; the one in the middle turns to face you.</p>
       </div>
 
-      <div className="relative mt-8">
+      <div className="relative mt-10">
         {/* The rail itself stays put; the clothes slide along it. */}
         <div className="pointer-events-none absolute inset-x-0 top-[9px] z-[60] h-2 bg-gradient-to-b from-[#f4f4f4] via-[#9a9a9a] to-[#3d3d3d] shadow-[0_4px_8px_rgba(0,0,0,.7)]" />
         <div
@@ -96,7 +98,7 @@ export default function OnTheRail({ products, onSelect }: { products: Product[];
               const front = `/rail/${id}.webp`;
               const back = SHAPES[id]?.back != null ? `/rail/${id}-back.webp` : front;
               return (
-                <li key={product.id} className="relative h-[330px] w-14 shrink-0 snap-center [perspective:1000px] sm:h-[420px] sm:w-[72px]" style={{ zIndex: 50 - Math.abs(d) }}>
+                <li key={product.id} className="relative h-[274px] w-14 shrink-0 snap-center [perspective:1000px] sm:h-[358px] sm:w-[72px]" style={{ zIndex: 50 - Math.abs(d) }}>
                   <button
                     type="button"
                     tabIndex={-1}
@@ -123,7 +125,7 @@ export default function OnTheRail({ products, onSelect }: { products: Product[];
                       </span>
                     </span>
                     {facing && (
-                      <span className="absolute right-1 top-10" style={{ transform: `translateZ(${DEPTH}px)` }}>
+                      <span className="absolute right-1 top-10" style={{ transform: `translateZ(${LABEL_Z}px)` }}>
                         <span className="rail-tag relative block w-16 rounded-sm bg-[#F5C300] px-1.5 pb-2 pt-3 text-center text-[#0a0a0a] shadow-[0_6px_10px_rgba(0,0,0,.5)]">
                           <span className="absolute left-1/2 top-1 h-1.5 w-1.5 -translate-x-1/2 rounded-full bg-[#0a0a0a]" />
                           <span className="block font-plexmono text-[10px] uppercase leading-tight">Size {product.size}</span>
@@ -132,7 +134,7 @@ export default function OnTheRail({ products, onSelect }: { products: Product[];
                       </span>
                     )}
                     {facing && armed && (
-                      <span className="absolute inset-x-0 bottom-6 text-center" style={{ transform: `translateZ(${DEPTH}px)` }}>
+                      <span className="absolute inset-x-0 bottom-6 text-center" style={{ transform: `translateZ(${LABEL_Z}px)` }}>
                         <span className="rounded-full bg-[#0a0a0a]/85 px-3 py-1.5 text-[11px] font-black tracking-[0.14em] text-white">TAP AGAIN TO OPEN</span>
                       </span>
                     )}
@@ -149,22 +151,25 @@ export default function OnTheRail({ products, onSelect }: { products: Product[];
           className="absolute right-3 top-1/2 z-[70] hidden h-11 w-11 -translate-y-1/2 place-items-center rounded-full border border-white/30 bg-[#0a0a0a]/70 text-white transition-colors hover:border-[#E8500A] hover:text-[#E8500A] disabled:opacity-30 sm:right-8 sm:grid">→</button>
       </div>
 
-      <div className="mx-auto mt-2 max-w-xl px-4 text-center" aria-live="polite">
-        {hasBack && (
-          <button type="button" onClick={() => setShowBack(!showBack)} aria-pressed={showBack}
-            className="mb-5 inline-flex items-center gap-2 rounded-full border border-[#F5C300]/60 px-5 py-2 text-[11px] font-black tracking-[0.14em] text-[#F5C300] transition-colors hover:bg-[#F5C300] hover:text-black">
-            <span aria-hidden="true">↻</span>{showBack ? "SEE FRONT" : "SEE BACK"}
-          </button>
-        )}
-        <h3 className="font-display text-3xl font-extrabold uppercase leading-[0.95] text-white sm:text-4xl">{websiteProductTitle(item.name)}</h3>
-        <p className="mt-2 text-sm text-[#aaa]">{item.brand} · Fits {productSizeLabel(item)}{item.era ? ` · ${item.era}` : ""} · £{item.price}</p>
-        <div className="mx-auto mt-5 flex max-w-sm flex-col gap-2 sm:flex-row">
+      <div className="mx-auto mt-4 max-w-xl px-4 text-center" aria-live="polite">
+        {/* Always two lines tall, so the buttons stay put as you move along the rail. */}
+        <h3 className="flex h-[2.1em] items-center justify-center font-display text-[27px] font-extrabold uppercase leading-[1.05] text-white sm:text-4xl"><span className="line-clamp-2">{websiteProductTitle(item.name)}</span></h3>
+        <p className="mt-4 truncate text-sm text-[#aaa]">{item.brand} · Fits {productSizeLabel(item)}{item.era ? ` · ${item.era}` : ""} · £{item.price}</p>
+        <div className="mx-auto mt-7 flex max-w-sm flex-col gap-3 sm:flex-row">
           <AddToCartButton product={item} className="flex-1 bg-[#E8500A] py-3 text-[11px] font-black tracking-[0.14em] text-white transition-colors hover:bg-[#F5C300] hover:text-black" />
           <button type="button" onClick={() => onSelect(item)} className="flex-1 border border-white/30 py-3 text-[11px] font-black tracking-[0.14em] text-white transition-colors hover:border-[#E8500A] hover:text-[#E8500A]">
             QUICK VIEW
           </button>
         </div>
-        <Link href={productPath(item)} className="mt-4 inline-block text-xs font-bold text-[#aaa] underline underline-offset-4 hover:text-white">Full details</Link>
+        <div className="mt-6 flex h-11 items-center justify-center gap-6">
+          {hasBack && (
+            <button type="button" onClick={() => setShowBack(!showBack)} aria-pressed={showBack}
+              className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[#F5C300]/60 px-5 text-xs font-black tracking-[0.14em] text-[#F5C300] transition-colors hover:bg-[#F5C300] hover:text-black">
+              <span aria-hidden="true">↻</span>{showBack ? "SEE FRONT" : "SEE BACK"}
+            </button>
+          )}
+          <Link href={productPath(item)} className="inline-flex min-h-11 items-center text-sm font-bold text-[#aaa] underline underline-offset-4 hover:text-white">Full details</Link>
+        </div>
       </div>
     </section>
   );

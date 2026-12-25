@@ -162,9 +162,9 @@ export default function Navbar({ products: suppliedProducts }: { products?: Prod
           {/* ── Logo ── */}
           <Link href="/" aria-label="Stacked Racks Vintage Home" className="min-w-0 shrink">
             <span className="font-display font-black tracking-[0.02em] leading-none uppercase">
-              <span className="text-[#E8500A] text-[22px] sm:text-[24px] xl:text-[27px]">STACKED</span>
-              <span className="text-[#F5C300] text-[22px] sm:text-[24px] xl:text-[27px] ml-1.5 sm:ml-2">RACKS</span>
-              <span className="hidden min-[400px]:inline lg:hidden xl:inline text-white text-[22px] sm:text-[24px] xl:text-[27px] ml-1.5 sm:ml-2">VINTAGE</span>
+              <span className="text-[#E8500A] text-[clamp(14px,9vw-14px,22px)] sm:text-[24px] xl:text-[27px]">STACKED</span>
+              <span className="text-[#F5C300] text-[clamp(14px,9vw-14px,22px)] sm:text-[24px] xl:text-[27px] ml-1 sm:ml-2">RACKS</span>
+              <span className="inline lg:hidden xl:inline text-white text-[clamp(14px,9vw-14px,22px)] sm:text-[24px] xl:text-[27px] ml-1 sm:ml-2">VINTAGE</span>
             </span>
           </Link>
 

@@ -1,0 +1,83 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { facetOptions, filterProducts, filtersFromParams, filtersToParams, NO_FILTERS, pickGender, pressTab, productColours, shopTabs, shopTitle, sizeOptions, tabActive } from "../lib/shop-filters.ts";
+import type { Product } from "../lib/products.ts";
+
+const item = (over: Partial<Product>): Product => ({
+  id: "1", name: "Tee", brand: "Nike", size: "M", gender: "Mens", price: 20, category: "Jackets", badge: "NEW",
+  stock: 1, condition: "Good", era: "90s", fit: "Regular", listedDate: "2026-01-01", description: "", ...over,
+});
+const colour = (text: string) => productColours(item({ garmentDetails: { colour: text } }));
+
+test("colours use the main colour, not the trim", () => {
+  assert.deepEqual(colour("Purple with grey lining"), ["Purple"]);
+  assert.deepEqual(colour("Black / Yellow"), ["Black", "Yellow"]);
+  assert.deepEqual(colour("Faded black with red and white graphics"), ["Black"]);
+  assert.deepEqual(colour("Burgundy, gold and navy"), ["Blue", "Yellow", "Red", "Multi-colour"]);
+  assert.deepEqual(colour("Multi / Patchwork"), ["Multi-colour"]);
+  assert.deepEqual(productColours(item({})), []);
+});
+
+test("every price falls in exactly one band", () => {
+  const bands = facetOptions([0.5, 20, 40, 60].map((price) => item({ price })), "price");
+  assert.equal(bands.length, 4);
+  for (const price of [5, 19.99, 20, 39.5, 40, 59.99, 60, 110]) {
+    assert.equal(bands.filter((b) => filterProducts([item({ price })], { ...NO_FILTERS, price: [b] }).length).length, 1, String(price));
+  }
+});
+
+test("choices in one group widen, different groups narrow, sold items never show", () => {
+  const stock = [item({ id: "a", size: "S" }), item({ id: "b", size: "M", gender: "Womens" }), item({ id: "c", size: "L" }), item({ id: "d", size: "S", stock: 0 })];
+  const ids = (f: object) => filterProducts(stock, { ...NO_FILTERS, ...f }).map((p) => p.id);
+  assert.deepEqual(ids({ size: ["S", "M"] }), ["a", "b"]);
+  assert.deepEqual(ids({ size: ["S", "M"], gender: ["Womens"] }), ["b"]);
+  assert.deepEqual(ids({}), ["a", "b", "c"]);
+});
+
+test("a piece for both genders uses the size of the gender picked", () => {
+  const both = [item({ size: "S", secondaryGender: "Womens", secondarySize: "M" })];
+  assert.equal(filterProducts(both, { ...NO_FILTERS, gender: ["Womens"], size: ["S"] }).length, 0);
+  assert.equal(filterProducts(both, { ...NO_FILTERS, gender: ["Womens"], size: ["M"] }).length, 1);
+});
+
+test("two spellings of a brand are one choice", () => {
+  const stock = [item({ brand: "Harley Davidson" }), item({ brand: "Harley-Davidson" })];
+  const [brand, ...rest] = facetOptions(stock, "brand");
+  assert.equal(rest.length, 0);
+  assert.equal(filterProducts(stock, { ...NO_FILTERS, brand: [brand] }).length, 2);
+});
+
+test("tabs only show sections with stock", () => {
+  assert.deepEqual(shopTabs([item({}), item({ category: "Shorts", stock: 0 })]).map((t) => t.value), ["all", "Mens", "Jackets"]);
+});
+
+test("Men's combines with a type, and a second tap turns a tab off", () => {
+  let f = pressTab(pressTab(NO_FILTERS, "Mens"), "Jackets");
+  assert.equal(shopTitle(f), "Men's Jackets");
+  assert.ok(tabActive(f, "Mens") && tabActive(f, "Jackets") && !tabActive(f, "all"));
+  f = pressTab(f, "Womens");
+  assert.deepEqual(f.gender, ["Womens"]);
+  f = pressTab(pressTab(f, "Womens"), "Jackets");
+  assert.ok(tabActive(f, "all"));
+  assert.deepEqual(pressTab({ ...NO_FILTERS, tab: "new", gender: ["Mens"], size: ["M"] }, "all"), { ...NO_FILTERS, size: ["M"] });
+});
+
+test("the shop address keeps every choice, and menu links still work", () => {
+  const stock = [item({ brand: "Harley-Davidson" }), item({ brand: "Nike" })];
+  const read = (query: string) => filtersFromParams(new URLSearchParams(query), stock);
+  const picked = { ...NO_FILTERS, tab: "Joggers & Tracksuit Bottoms", sort: "price-low" as const, gender: ["Mens"], size: ["S", "M"], price: ["£20 to £39"], brand: ["Harley-Davidson"], fit: ["Baggy"] };
+  assert.deepEqual(read(filtersToParams(picked).toString()), picked);
+  assert.deepEqual(read("new=true&gender=Womens"), { ...NO_FILTERS, tab: "new", gender: ["Womens"] });
+  assert.equal(read("rare=true").tab, "marquee");
+  assert.deepEqual(read("brand=Harley%20Davidson&era=90s"), { ...NO_FILTERS, brand: ["Harley-Davidson"], era: ["90s"] });
+  assert.deepEqual(read("brand=SoldOut&category=nope"), NO_FILTERS);
+});
+
+test("sizes belong to one gender at a time", () => {
+  const stock = [item({ size: "XL" }), item({ size: "S", gender: "Womens" }), item({ size: "M", secondaryGender: "Womens", secondarySize: "L" }), item({ size: "XS", stock: 0 })];
+  assert.deepEqual(sizeOptions(stock, "Mens"), ["M", "XL"]);
+  assert.deepEqual(sizeOptions(stock, "Womens"), ["S", "L"]);
+  const mens = { ...NO_FILTERS, gender: ["Mens"], size: ["XL"] };
+  assert.deepEqual(pickGender(stock, mens, "Womens"), { ...NO_FILTERS, gender: ["Womens"] });
+  assert.deepEqual(pickGender(stock, mens, "Mens"), NO_FILTERS);
+});

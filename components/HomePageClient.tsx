@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { isNew, type ProductGender, SIZES, FITS, ERAS, getBrandsInStock, CATEGORIES, productMatchesGender, productMatchesSize } from "@/lib/products";
+import { Product } from "@/lib/products";
 import { useProducts } from "@/hooks/useProducts";
 import Navbar from "@/components/Navbar";
-import Hero from "@/components/Hero";
+import PosterHero from "@/components/PosterHero";
 import MarqueeBanner from "@/components/MarqueeBanner";
 import SectionBoxes from "@/components/SectionBoxes";
 import CustomerReviews from "@/components/CustomerReviews";
@@ -12,16 +12,12 @@ import RecentlySold from "@/components/RecentlySold";
 import OnTheRail from "@/components/OnTheRail";
 import ProductCard from "@/components/ProductCard";
 import ProductModal from "@/components/ProductModal";
-import { Product } from "@/lib/products";
+import ShopFilterBar from "@/components/ShopFilterBar";
 import Footer from "@/components/Footer";
-import SortButtons, { type SortBy } from "@/components/SortButtons";
 import { useRouter } from "next/navigation";
 import { productMatchesSearch } from "@/lib/product-search";
+import { filterProducts, NO_FILTERS, shopTitle, type ShopFilters } from "@/lib/shop-filters";
 import { EUROPE_POSTAGE, WORLD_POSTAGE } from "@/lib/shipping";
-
-function toggle<T>(arr: T[], val: T): T[] {
-  return arr.includes(val) ? arr.filter((x) => x !== val) : [...arr, val];
-}
 
 // ─── FAQ ──────────────────────────────────────────────────────────────────────
 
@@ -109,18 +105,9 @@ function FAQSection() {
 
 export default function HomePageClient({ initialProducts }: { initialProducts: Product[] }) {
   const router = useRouter();
-  const [selectedGender, setSelectedGender] = useState<"All" | ProductGender>("All");
-  const [selectedSizes, setSelectedSizes] = useState<string[]>([]);
-  const [selectedBrands, setSelectedBrands] = useState<string[]>([]);
-  const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
-  const [selectedFits, setSelectedFits] = useState<string[]>([]);
-  const [selectedEras, setSelectedEras] = useState<string[]>([]);
+  const [filters, setFilters] = useState<ShopFilters>(NO_FILTERS);
   const [searchQuery, setSearchQuery] = useState("");
-  const [sortBy, setSortBy] = useState<SortBy>("newest");
-  const [showNew, setShowNew] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
-  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
-  const [showMarquee, setShowMarquee] = useState(false);
   const [orderStatus, setOrderStatus] = useState<"success" | "cancelled" | null>(null);
 
   // Read ?order= param from URL without useSearchParams (no Suspense needed)
@@ -136,242 +123,9 @@ export default function HomePageClient({ initialProducts }: { initialProducts: P
 
   const liveProducts = useProducts();
   const products = liveProducts.length ? liveProducts : initialProducts;
-  const inStockBrands = getBrandsInStock(products);
-  const availableProducts = products.filter((product) => product.stock > 0);
-  const availableSizes = SIZES.filter((size) => availableProducts.some((product) => productMatchesSize(product, size)));
-  const availableEras = ERAS.filter((era) => availableProducts.some((product) => product.era === era));
-  const availableCategories = CATEGORIES.filter((category) => availableProducts.some((product) => product.category === category));
-  const availableFits = FITS.filter((fit) => availableProducts.some((product) => product.fit === fit));
+  const filtered = filterProducts(products, filters).filter((p) => productMatchesSearch(p, searchQuery));
 
-  const hasFilters =
-    selectedGender !== "All" ||
-    selectedSizes.length > 0 ||
-    selectedBrands.length > 0 ||
-    selectedCategories.length > 0 ||
-    selectedFits.length > 0 ||
-    selectedEras.length > 0 ||
-    showNew ||
-    showMarquee;
-
-  const clearFilters = () => {
-    setSelectedGender("All");
-    setSelectedSizes([]);
-    setSelectedBrands([]);
-    setSelectedCategories([]);
-    setSelectedFits([]);
-    setSelectedEras([]);
-    setShowNew(false);
-    setShowMarquee(false);
-    setSearchQuery("");
-  };
-
-  const filtered = products.filter((p) => {
-    if (p.stock <= 0) return false;
-    if (showNew && !isNew(p)) return false;
-    if (showMarquee && p.badge !== "RARE") return false;
-    const genderMatch = selectedGender === "All" || productMatchesGender(p, selectedGender);
-    const sizeMatch = selectedSizes.length === 0 || selectedSizes.some((size) => productMatchesSize(p, size, selectedGender === "All" ? undefined : selectedGender));
-    const brandMatch = selectedBrands.length === 0 || selectedBrands.includes(p.brand);
-    const catMatch = selectedCategories.length === 0 || selectedCategories.includes(p.category);
-    const fitMatch = selectedFits.length === 0 || selectedFits.includes(p.fit);
-    const eraMatch = selectedEras.length === 0 || selectedEras.includes(p.era);
-    const searchMatch = productMatchesSearch(p, searchQuery);
-    return genderMatch && sizeMatch && brandMatch && catMatch && fitMatch && eraMatch && searchMatch;
-  }).sort((a, b) => {
-    if (sortBy === "price-low") return a.price - b.price;
-    if (sortBy === "price-high") return b.price - a.price;
-    return new Date(b.listedDate).getTime() - new Date(a.listedDate).getTime();
-  });
-
-  const renderSidebarContent = () => {
-    const sectionCounts = {
-      newIn: products.filter(isNew).length,
-      mens: products.filter((p) => productMatchesGender(p, "Mens") && p.stock > 0).length,
-      womens: products.filter((p) => productMatchesGender(p, "Womens") && p.stock > 0).length,
-      kids: products.filter((p) => productMatchesGender(p, "Kids") && p.stock > 0).length,
-      marquee: products.filter((p) => p.badge === "RARE" && p.stock > 0).length,
-    };
-
-    const sections = [
-      {
-        key: "newIn",
-        label: "New In",
-        count: sectionCounts.newIn,
-        active: showNew,
-        onClick: () => { setShowNew(!showNew); setShowMarquee(false); setSelectedGender("All"); },
-      },
-      {
-        key: "mens",
-        label: "Men's",
-        count: sectionCounts.mens,
-        active: selectedGender === "Mens" && !showNew && !showMarquee,
-        onClick: () => { setSelectedGender(selectedGender === "Mens" ? "All" : "Mens"); setShowNew(false); setShowMarquee(false); },
-      },
-      {
-        key: "womens",
-        label: "Women's",
-        count: sectionCounts.womens,
-        active: selectedGender === "Womens" && !showNew && !showMarquee,
-        onClick: () => { setSelectedGender(selectedGender === "Womens" ? "All" : "Womens"); setShowNew(false); setShowMarquee(false); },
-      },
-      // Children's only appears once there is children's stock.
-      ...(sectionCounts.kids > 0 ? [{
-        key: "kids",
-        label: "Children's",
-        count: sectionCounts.kids,
-        active: selectedGender === "Kids" && !showNew && !showMarquee,
-        onClick: () => { setSelectedGender(selectedGender === "Kids" ? "All" : "Kids"); setShowNew(false); setShowMarquee(false); },
-      }] : []),
-      {
-        key: "marquee",
-        label: "Marquee",
-        count: sectionCounts.marquee,
-        active: showMarquee,
-        onClick: () => { setShowMarquee(!showMarquee); setShowNew(false); setSelectedGender("All"); },
-      },
-    ];
-
-    return (
-    <div className="space-y-6">
-      {/* Section shortcuts */}
-      <div>
-        <p className="text-[#E8500A] text-[10px] font-black tracking-[0.25em] uppercase mb-3">Sections</p>
-        <div className="flex flex-col divide-y divide-white/5 border border-white/8">
-          {sections.filter((section) => section.count > 0).map((s) => (
-            <button
-              key={s.key}
-              onClick={s.onClick}
-              className={`flex items-center justify-between px-3 py-2.5 text-left transition-all group ${
-                s.active ? "bg-[#E8500A]/10" : "hover:bg-white/[0.03]"
-              }`}
-            >
-              <span className={`text-xs font-black tracking-[0.15em] uppercase transition-colors ${
-                s.active ? "text-[#E8500A]" : "text-[#aaa] group-hover:text-white"
-              }`}>
-                {s.active && "✦ "}{s.label}
-              </span>
-              <span className={`text-[10px] font-bold tabular-nums ${s.active ? "text-[#E8500A]" : "text-[#444]"}`}>
-                {s.count}
-              </span>
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="border-t border-white/5" />
-
-      {/* Fits */}
-      <div>
-        <p className="text-[#E8500A] text-[10px] font-black tracking-[0.25em] uppercase mb-3">Fits</p>
-        <div className="flex flex-wrap gap-1.5">
-          {availableSizes.map((s) => {
-            const active = selectedSizes.includes(s);
-            return (
-              <button key={s} onClick={() => setSelectedSizes((p) => toggle(p, s))}
-                className={`text-xs font-bold tracking-wider uppercase px-2.5 py-1 rounded-full border transition-all ${
-                  active ? "bg-[#E8500A] border-[#E8500A] text-white" : "border-white/15 text-[#aaa] hover:border-white/40 hover:text-white"
-                }`}>
-                {s}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      <div className="border-t border-white/5" />
-
-      {/* Era */}
-      <div>
-        <p className="text-[#E8500A] text-[10px] font-black tracking-[0.25em] uppercase mb-3">Era</p>
-        <div className="flex flex-wrap gap-1.5">
-          {availableEras.map((e) => {
-            const active = selectedEras.includes(e);
-            return (
-              <button key={e} onClick={() => setSelectedEras((prev) => toggle(prev, e))}
-                className={`text-xs font-bold tracking-wider uppercase px-2.5 py-1 rounded-full border transition-all ${
-                  active ? "bg-[#E8500A] border-[#E8500A] text-white" : "border-white/15 text-[#aaa] hover:border-white/40 hover:text-white"
-                }`}>
-                {e}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      <div className="border-t border-white/5" />
-
-      {/* Brand */}
-      <div>
-        <p className="text-[#E8500A] text-[10px] font-black tracking-[0.25em] uppercase mb-3">Brand</p>
-        <div className="flex flex-col gap-1.5">
-          {inStockBrands.map((b) => {
-            const active = selectedBrands.includes(b);
-            return (
-              <button key={b} onClick={() => setSelectedBrands((p) => toggle(p, b))}
-                className={`text-left text-xs font-bold tracking-wider uppercase px-3 py-1.5 border transition-all ${
-                  active ? "bg-[#E8500A] border-[#E8500A] text-white" : "border-white/15 text-[#aaa] hover:border-white/40 hover:text-white"
-                }`}>
-                {b}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      <div className="border-t border-white/5" />
-
-      {/* Category */}
-      <div>
-        <p className="text-[#E8500A] text-[10px] font-black tracking-[0.25em] uppercase mb-3">Category</p>
-        <div className="flex flex-col gap-1.5">
-          {availableCategories.map((c) => {
-            const active = selectedCategories.includes(c);
-            return (
-              <button key={c} onClick={() => setSelectedCategories((p) => toggle(p, c))}
-                className={`text-left text-xs font-bold tracking-wider uppercase px-3 py-1.5 border transition-all ${
-                  active ? "bg-[#E8500A] border-[#E8500A] text-white" : "border-white/15 text-[#aaa] hover:border-white/40 hover:text-white"
-                }`}>
-                {c}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      <div className="border-t border-white/5" />
-
-      {/* Fit */}
-      <div>
-        <p className="text-[#E8500A] text-[10px] font-black tracking-[0.25em] uppercase mb-3">Fit</p>
-        <div className="flex flex-col gap-1.5">
-          {availableFits.map((f) => {
-            const active = selectedFits.includes(f);
-            return (
-              <button key={f} onClick={() => setSelectedFits((p) => toggle(p, f))}
-                className={`text-left text-xs font-bold tracking-wider uppercase px-3 py-1.5 border transition-all ${
-                  active ? "bg-[#E8500A] border-[#E8500A] text-white" : "border-white/15 text-[#aaa] hover:border-white/40 hover:text-white"
-                }`}>
-                {f}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      <div className="border-t border-white/5 pt-4 space-y-2">
-        {hasFilters && (
-          <button onClick={clearFilters}
-            className="text-[10px] text-[#E8500A] hover:text-[#F5C300] font-bold tracking-widest uppercase transition-colors">
-            Clear Filters
-          </button>
-        )}
-        <p className="text-[#333] text-[10px] uppercase tracking-widest">
-          {filtered.length} item{filtered.length !== 1 ? "s" : ""}
-        </p>
-      </div>
-    </div>
-  );
-  };
+  const clearFilters = () => { setFilters(NO_FILTERS); setSearchQuery(""); };
 
   return (
     <main className="min-h-screen bg-[#0a0a0a]">
@@ -412,92 +166,26 @@ export default function HomePageClient({ initialProducts }: { initialProducts: P
         </div>
       )}
 
-      <Hero />
+      <PosterHero products={products} />
       <MarqueeBanner />
       <OnTheRail products={products} onSelect={setSelectedProduct} />
       <CustomerReviews />
       <SectionBoxes />
 
       {/* ── Browse section ── */}
-      <div id="shop" className="border-t border-white/5">
-        {/* Browse header */}
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-4">
-          <div className="flex items-center justify-between gap-4 flex-wrap">
-            <div>
-              <h2
-                className="text-white text-xl sm:text-2xl font-black tracking-wider"
-                style={{ fontFamily: "var(--font-playfair-display), serif" }}
-              >
-                Browse <span className="text-[#E8500A]">All Items</span>
-              </h2>
-              <p className="text-[#8a8a8a] text-xs mt-0.5">
-                {filtered.length} item{filtered.length !== 1 ? "s" : ""}
-                {hasFilters && " · filtered"}
-              </p>
-            </div>
-
-            <div className="flex w-full sm:w-auto items-center gap-2 sm:gap-3 flex-wrap">
-              {/* Search */}
-              <div className="relative order-first w-full sm:order-none sm:w-auto">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}
-                  className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#8a8a8a] pointer-events-none">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
-                </svg>
-                <input type="text" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)}
-                  aria-label="Search products" autoComplete="off" placeholder="Search name, brand, size…" className="bg-[#1a1a1a] border border-white/20 text-white text-sm pl-8 pr-3 py-2.5 w-full sm:w-64 focus:outline-none focus:border-[#E8500A]/60 placeholder:text-white/40" />
-              </div>
-
-              <SortButtons value={sortBy} onChange={setSortBy} />
-
-              {/* Mobile filter toggle */}
-              <button onClick={() => setMobileFiltersOpen(true)}
-                className="lg:hidden flex items-center gap-2 border border-white/20 text-white text-xs font-bold tracking-widest uppercase px-3 py-2 hover:border-[#E8500A] hover:text-[#E8500A] transition-colors">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="w-4 h-4">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M3 4h18M7 12h10M11 20h2" />
-                </svg>
-                Filters {hasFilters && <span className="bg-[#E8500A] text-white text-[9px] w-4 h-4 flex items-center justify-center rounded-full font-black">{filtered.length}</span>}
-              </button>
-
-              <button onClick={() => router.push("/shop")}
-                className="text-[#E8500A] text-xs font-bold tracking-widest uppercase hover:text-[#F5C300] transition-colors">
-                Full Shop →
-              </button>
-            </div>
-          </div>
+      <div id="shop" className="scroll-mt-[92px] border-t border-white/5">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 pb-3 pt-8 sm:pt-9 sm:px-6 lg:px-8">
+          <h2 className="font-display text-4xl font-extrabold uppercase leading-[0.9] text-white sm:text-5xl">
+            {shopTitle(filters) || "Shop all"} <span className="text-[#E8500A]" aria-live="polite">({filtered.length})</span>
+          </h2>
+          {/* On phones the search button in the top bar does this job. */}
+          <input type="search" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} aria-label="Search products" autoComplete="off" placeholder="Search name, brand, size…"
+            className="hidden w-72 border border-white/25 bg-[#151515] px-5 py-2.5 text-[15px] text-white outline-none placeholder:text-white/60 focus:border-[#E8500A] lg:block" />
         </div>
 
-        {/* ── Category shortcut strip ── */}
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-5">
-          <div className="flex flex-wrap gap-2">
-            {availableCategories.map((cat) => {
-              const active = selectedCategories.includes(cat);
-              return (
-                <button
-                  key={cat}
-                  onClick={() => setSelectedCategories((prev) => toggle(prev, cat))}
-                  className={`text-[10px] font-black tracking-[0.15em] uppercase px-3 py-1.5 border transition-all duration-150 ${
-                    active
-                      ? "bg-[#E8500A] border-[#E8500A] text-white"
-                      : "border-white/15 text-[#8a8a8a] hover:border-white/35 hover:text-white"
-                  }`}
-                >
-                  {cat}
-                </button>
-              );
-            })}
-          </div>
-        </div>
+        <ShopFilterBar products={products} filters={filters} onChange={setFilters} search={searchQuery} onClear={clearFilters} />
 
-        {/* Sidebar + grid */}
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-          <div className="flex gap-10">
-            <aside className="hidden lg:block w-48 xl:w-56 shrink-0">
-              <div className="sidebar-scroll sticky top-[108px] max-h-[calc(100vh-124px)] overflow-y-auto overscroll-contain pr-3" tabIndex={0} aria-label="Filters">
-                {renderSidebarContent()}
-              </div>
-            </aside>
-
-            <div className="flex-1 min-w-0">
+        <div className="mx-auto max-w-7xl px-4 py-4 sm:px-6 lg:px-8">
               {filtered.length === 0 ? (
                 <div className="text-center py-16 border border-dashed border-white/10">
                   <p className="text-white font-bold mb-2">No items match</p>
@@ -508,7 +196,7 @@ export default function HomePageClient({ initialProducts }: { initialProducts: P
                   </button>
                 </div>
               ) : (
-                <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
                   {filtered.map((product) => (
                     <ProductCard key={product.id} product={product}
                       onClick={() => setSelectedProduct(product)} />
@@ -531,29 +219,7 @@ export default function HomePageClient({ initialProducts }: { initialProducts: P
                   </a>
                 </div>
               </div>
-            </div>
-          </div>
         </div>
-      </div>
-
-      {/* Mobile filter drawer */}
-      {mobileFiltersOpen && (
-        <div className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm lg:hidden" onClick={() => setMobileFiltersOpen(false)} />
-      )}
-      <div className={`fixed top-0 left-0 bottom-0 z-50 w-72 bg-[#111] border-r border-white/10 p-6 overflow-y-auto transition-transform duration-300 lg:hidden ${mobileFiltersOpen ? "translate-x-0" : "-translate-x-full"}`}>
-        <div className="flex items-center justify-between mb-7">
-          <span className="text-white font-black text-base tracking-widest uppercase" style={{ fontFamily: "var(--font-playfair-display), serif" }}>Filters</span>
-          <button onClick={() => setMobileFiltersOpen(false)} aria-label="Close filters" className="text-[#aaa] hover:text-white w-8 h-8 flex items-center justify-center">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="w-5 h-5">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          </button>
-        </div>
-        {renderSidebarContent()}
-        <button onClick={() => setMobileFiltersOpen(false)}
-          className="w-full mt-6 bg-[#E8500A] text-white font-black text-xs tracking-[0.2em] uppercase py-3.5 hover:bg-[#c94009] transition-colors">
-          SHOW {filtered.length} RESULTS
-        </button>
       </div>
 
       <FAQSection />
