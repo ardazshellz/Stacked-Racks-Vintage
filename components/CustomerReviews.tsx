@@ -36,8 +36,8 @@ export function ReviewCard({ review }: { review: (typeof REVIEWS)[number] }) {
 }
 
 /**
- * Reviews drift right to left on their own. Hover, focus, touch, a trackpad swipe or the arrows
- * take over: the rail stops, people scroll it themselves, and it carries on 4 seconds after they let go.
+ * Reviews drift right to left on their own. Hover, focus, touch, or a trackpad swipe
+ * takes over: the rail stops, people scroll it themselves, and it carries on 4 seconds after they let go.
  */
 export function ReviewRail() {
   const ref = useRef<HTMLDivElement>(null);
@@ -77,7 +77,6 @@ export function ReviewRail() {
     if (el.scrollLeft >= half) el.scrollLeft -= half;
     else if (el.scrollLeft <= 0 && (held.current || manual.current)) el.scrollLeft += half;
   };
-  const step = (dir: 1 | -1) => { pause(); ref.current?.scrollBy({ left: dir * 340, behavior: "smooth" }); };
 
   return (
     <div className="relative">
@@ -99,14 +98,6 @@ export function ReviewRail() {
         {REVIEWS.map((review) => <ReviewCard key={review.name} review={review} />)}
         <div aria-hidden="true" className="contents">{REVIEWS.map((review) => <ReviewCard key={`copy-${review.name}`} review={review} />)}</div>
       </div>
-      <div className="mt-5 flex justify-center gap-3">
-        {([-1, 1] as const).map((dir) => (
-          <button key={dir} type="button" onClick={() => step(dir)} aria-label={dir < 0 ? "Previous reviews" : "Next reviews"}
-            className="flex h-11 w-11 items-center justify-center border border-white/15 text-white transition-colors hover:border-[#E8500A] hover:text-[#E8500A]">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="h-4 w-4"><path strokeLinecap="round" strokeLinejoin="round" d={dir < 0 ? "M15 19l-7-7 7-7" : "M9 5l7 7-7 7"} /></svg>
-          </button>
-        ))}
-      </div>
     </div>
   );
 }
@@ -119,7 +110,7 @@ export default function CustomerReviews() {
         <h2 id="customer-reviews-heading" className="text-center text-2xl font-black tracking-wider text-white sm:text-3xl" style={{ fontFamily: "var(--font-playfair-display), serif" }}>
           What our customers say
         </h2>
-        <p className="mt-3 text-center text-xs tracking-wide text-[#8a8a8a] sm:text-sm">Real buyer reviews. Swipe, scroll or use the arrows to read more.</p>
+        <p className="mt-3 text-center text-xs tracking-wide text-[#8a8a8a] sm:text-sm">Real buyer reviews. Swipe or scroll to read more.</p>
       </div>
       <div className="mt-8"><ReviewRail /></div>
       <div className="mt-6 px-4 text-center sm:px-6 lg:px-8">
