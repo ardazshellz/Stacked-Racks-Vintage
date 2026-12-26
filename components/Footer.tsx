@@ -63,20 +63,20 @@ export default function Footer() {
             { label: "Track order", href: "/order-status" },
             { label: "Privacy Policy", href: "/legal/privacy" },
             { label: "Terms & Conditions", href: "/legal/terms" },
-            { label: "Legal & Returns", href: "/legal" },
+            { label: "Legal & Returns", href: "/legal#returns" },
             { label: "Cookie settings", href: "#cookie-settings" },
           ].map(({ label, href }) => (
             <a key={label} href={href}
-              className="font-plexmono text-[#aaa] text-[11px] tracking-[0.08em] uppercase py-2 hover:text-white transition-colors">
+              className="text-[#c8c8c8] text-sm py-2 hover:text-white transition-colors">
               {label}
             </a>
           ))}
         </div>
 
-        <div className="text-center text-[#888] text-[11px] tracking-wide space-y-1 border-t border-white/8 pt-6">
+        <div className="text-center text-[#b5b0a8] text-[13px] space-y-1 border-t border-white/8 pt-6">
           <p>Business address: 114 Durnsford Road, London, England, SW19 8HQ</p>
           <p>© 2026 Stacked Racks Vintage · All Rights Reserved</p>
-          <p className="text-[10px] text-[#8a8a8a]">Zakery Shelley, sole trader, trading as Stacked Racks Vintage</p>
+          <p className="text-[13px]">Zakery Shelley, sole trader, trading as Stacked Racks Vintage</p>
         </div>
       </div>
     </footer>

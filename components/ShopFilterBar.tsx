@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { Product } from "@/lib/products";
+import { productMatchesSearch } from "@/lib/product-search";
+import { WOMENS_UK_SIZES } from "@/lib/sizing";
 import { COLOURS, FACETS, facetOptions, facetValueLabel, filterProducts, filtersToParams, NO_FILTERS, pickGender, pressTab, shopTabs, sizeOptions, tabActive, tabLabel, type FacetId, type ShopFilters, type SortBy } from "@/lib/shop-filters";
 
 const SORTS: [SortBy, string][] = [["newest", "Newest"], ["price-high", "Price: high to low"], ["price-low", "Price: low to high"]];
@@ -30,7 +32,7 @@ function Options({ id, products, draft, onToggle, onGender, short = false }: { i
     </div>
   );
 
-  const box = (value: string, on: boolean, label: string, onClick: () => void) => (
+  const box = (value: string, on: boolean, label: React.ReactNode, onClick: () => void) => (
     <button key={value} type="button" aria-pressed={on} onClick={onClick}
       className={`min-h-12 border text-[15px] font-semibold transition-colors ${on ? "border-[#E8500A] bg-[#E8500A] text-[#0a0a0a]" : "border-white/25 text-white hover:border-white"}`}>
       {label}
@@ -41,10 +43,14 @@ function Options({ id, products, draft, onToggle, onGender, short = false }: { i
     <div className="grid grid-cols-3 gap-2">{options.map((value) => box(value, picked(value), facetValueLabel(id, value), () => onGender(value)))}</div>
   );
 
-  // Men's and women's sizes differ, so the gender comes first.
-  if (id === "size") return draft.gender.length !== 1 ? <p className="text-[15px] text-[#c8c8c8]">Pick one above to see its sizes.</p> : (
-    <div className="grid grid-cols-4 gap-2">{sizeOptions(products, draft.gender[0]).map((value) => box(value, picked(value), value, () => onToggle(id, value)))}</div>
-  );
+  // Men's and women's sizes differ, so each has its own group; tapping a size also picks who it is for.
+  if (id === "size") {
+    const sizes = (gender: string) => (
+      <div className="grid grid-cols-4 gap-2">{sizeOptions(products, gender).map((value) => box(value, picked(value), gender === "Womens" && WOMENS_UK_SIZES[value] ? <>{value}<span className="block text-xs font-medium">UK {WOMENS_UK_SIZES[value]}</span></> : value, () => { if (draft.gender.length !== 1) onGender(gender); onToggle(id, value); }))}</div>
+    );
+    if (draft.gender.length === 1) return sizes(draft.gender[0]);
+    return <div className="space-y-4">{facetOptions(products, "gender").map((gender) => <div key={gender} role="group" aria-label={`${facetValueLabel("gender", gender)} sizes`}><p className="mb-2 text-[15px] font-bold text-white">{facetValueLabel("gender", gender)}</p>{sizes(gender)}</div>)}</div>;
+  }
 
   return (
     <div className="grid grid-cols-2 gap-x-4">
@@ -95,7 +101,7 @@ function FilterSheet({ open, products, filters, onApply, onClose }: { open: Open
         <div className="overflow-y-auto overscroll-contain px-6 pb-4 pt-1">
           {facet ? (
             <>
-              {facet.id === "size" && <div className="mb-5"><Options id="gender" products={products} draft={draft} onToggle={toggle} onGender={setGender} /></div>}
+              {facet.id === "size" && draft.gender.length === 1 && <div className="mb-5"><Options id="gender" products={products} draft={draft} onToggle={toggle} onGender={setGender} /></div>}
               <Options id={facet.id} products={products} draft={draft} onToggle={toggle} onGender={setGender} />
             </>
           ) : (
@@ -135,14 +141,17 @@ function FilterSheet({ open, products, filters, onApply, onClose }: { open: Open
 }
 
 /**
- * Tabs on top (Men's and Women's combine with a type), one button per filter underneath, then what is switched on.
- * The first two rows stay on screen while scrolling and slide sideways on phones.
+ * Who it is for on top, then the type (the two combine), then one button per filter, then what is switched on.
+ * The type and filter rows stay on screen while scrolling and slide sideways on phones.
  */
-export default function ShopFilterBar({ products, filters, onChange, search = "", onClear }: { products: Product[]; filters: ShopFilters; onChange: (f: ShopFilters) => void; search?: string; onClear: () => void }) {
+export default function ShopFilterBar({ products, filters, onChange, search = "", onClearSearch, onClear }: { products: Product[]; filters: ShopFilters; onChange: (f: ShopFilters) => void; search?: string; onClearSearch: () => void; onClear: () => void }) {
   const [open, setOpen] = useState<Open | null>(null);
   const tabRow = useRef<HTMLDivElement>(null);
   const bar = useRef<HTMLDivElement>(null);
   const changed = useRef(false);
+  const tabs = shopTabs(products, filters);
+  // Counts and choices in the sheet must agree with the words being searched.
+  const found = products.filter((p) => productMatchesSearch(p, search));
   const change = (next: ShopFilters) => { changed.current = true; onChange(next); };
 
   // Changing a filter from far down the list goes back to the start of the shop section (the bar's parent).
@@ -174,12 +183,25 @@ export default function ShopFilterBar({ products, filters, onChange, search = ""
     }))),
   ];
 
+  const cross = <svg viewBox="0 0 24 24" fill="none" stroke="#FF6A24" strokeWidth={2.5} className="h-3.5 w-3.5" aria-hidden="true"><path strokeLinecap="round" d="M6 18 18 6M6 6l12 12" /></svg>;
+
   return (
     <>
+      <div role="group" aria-label="Shop by section" className="scrollbar-none mx-auto flex max-w-7xl gap-5 overflow-x-auto px-4 sm:gap-8 sm:px-6 lg:px-8">
+        {tabs.sections.map((tab) => {
+          const on = tabActive(filters, tab.value);
+          return (
+            <button key={tab.value} type="button" aria-pressed={on} onClick={() => change(pressTab(filters, tab.value))}
+              className={`min-h-12 shrink-0 whitespace-nowrap font-display text-[25px] font-extrabold uppercase leading-none transition-colors sm:text-3xl ${on ? "text-[#FF6A24]" : "text-white hover:text-[#FF6A24]"}`}>
+              {tab.label}
+            </button>
+          );
+        })}
+      </div>
       <div ref={bar} className="sticky top-[92px] z-30 bg-[#0a0a0a]">
         <div className="mx-auto max-w-7xl">
-          <div ref={tabRow} role="group" aria-label="Shop by section" className="scrollbar-none relative flex gap-6 lg:gap-[18px] overflow-x-auto border-b border-white/15 px-4 sm:px-6 lg:px-8">
-            {shopTabs(products).map((tab) => {
+          <div ref={tabRow} role="group" aria-label="Shop by type" className="scrollbar-none relative flex gap-6 overflow-x-auto border-b border-white/15 px-4 sm:px-6 lg:px-8">
+            {tabs.types.map((tab) => {
               const on = tabActive(filters, tab.value);
               return (
                 <button key={tab.value} type="button" aria-pressed={on} onClick={() => change(pressTab(filters, tab.value))}
@@ -193,6 +215,7 @@ export default function ShopFilterBar({ products, filters, onChange, search = ""
             <button type="button" aria-haspopup="dialog" aria-label={`All filters and sort${total ? `, ${total} on` : ""}`} onClick={() => setOpen("all")}
               className={`${button} ${total ? "border-[#E8500A] text-white" : "border-white/30 text-white hover:border-white"}`}>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className="h-5 w-5" aria-hidden="true"><path d="M2 8h4m4 0h12M2 16h12m4 0h4" /><circle cx="8" cy="8" r="2.2" /><circle cx="16" cy="16" r="2.2" /></svg>
+              Sort &amp; filter
               {total > 0 && <span className="grid h-5 min-w-5 place-items-center bg-[#E8500A] px-1 text-xs font-bold text-[#0a0a0a]">{total}</span>}
             </button>
             {/* Gender has its own tabs above; it is still in the full filter sheet. */}
@@ -208,16 +231,20 @@ export default function ShopFilterBar({ products, filters, onChange, search = ""
             })}
           </div>
         </div>
-        {open && <FilterSheet key={open} open={open} products={products} filters={filters} onApply={change} onClose={() => setOpen(null)} />}
+        {open && <FilterSheet key={open} open={open} products={found} filters={filters} onApply={change} onClose={() => setOpen(null)} />}
       </div>
       {(chips.length > 0 || search) && (
         <div role="group" aria-label="Filters switched on" className="mx-auto flex max-w-7xl flex-wrap items-center gap-2 px-4 pt-1 sm:px-6 lg:px-8">
-          {search && <span className="flex min-h-10 items-center border border-[#E8500A]/50 bg-[#E8500A]/15 px-3 text-[13px] font-semibold text-white">Search: {search}</span>}
+          {search && (
+            <button type="button" aria-label={`Remove search: ${search}`} onClick={onClearSearch} className="flex min-h-10 items-center gap-2 border border-[#E8500A]/50 bg-[#E8500A]/15 px-3 text-[13px] font-semibold text-white transition-colors hover:border-[#E8500A]">
+              Search: {search}{cross}
+            </button>
+          )}
           {chips.map((chip) => (
             <button key={chip.key} type="button" aria-label={`Remove ${chip.label}`} onClick={() => change(chip.next)}
               className="flex min-h-10 items-center gap-2 border border-[#E8500A]/50 bg-[#E8500A]/15 px-3 text-[13px] font-semibold text-white transition-colors hover:border-[#E8500A]">
               {chip.label}
-              <svg viewBox="0 0 24 24" fill="none" stroke="#FF6A24" strokeWidth={2.5} className="h-3.5 w-3.5" aria-hidden="true"><path strokeLinecap="round" d="M6 18 18 6M6 6l12 12" /></svg>
+              {cross}
             </button>
           ))}
           <button type="button" onClick={() => { changed.current = true; onClear(); }} className="min-h-10 px-2 text-[13px] font-semibold text-[#F5C300] underline underline-offset-4">Clear all</button>

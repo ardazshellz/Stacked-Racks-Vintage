@@ -86,7 +86,7 @@ function ShopContent({ initialProducts }: { initialProducts: Product[] }) {
       </div>
 
       <div className="scroll-mt-[92px]">
-        <ShopFilterBar products={products} filters={filters} onChange={(next) => goTo(next, searchQuery)} search={searchQuery} onClear={clearAll} />
+        <ShopFilterBar products={products} filters={filters} onChange={(next) => goTo(next, searchQuery)} search={searchQuery} onClearSearch={() => { setSearchQuery(""); goTo(filters, ""); }} onClear={clearAll} />
 
         <div className="mx-auto max-w-7xl px-4 py-4 sm:px-6 lg:px-8">
             {filtered.length === 0 ? (
@@ -112,7 +112,8 @@ function ShopContent({ initialProducts }: { initialProducts: Product[] }) {
                 ))}
               </div>
             )}
-            <RecentlySold products={products} onSelect={setSelectedProduct} />
+            {/* Sold pieces under a search look like results that cannot be bought. */}
+            {!searchQuery && <RecentlySold products={products} onSelect={setSelectedProduct} />}
 
             <div className="mt-12 text-center border border-white/8 py-10 px-4">
               <p className="text-[#aaa] text-sm mb-1">Looking for more?</p>

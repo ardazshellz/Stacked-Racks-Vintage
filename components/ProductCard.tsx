@@ -21,8 +21,8 @@ const ICONS: Record<string, string> = {
 export default function ProductCard({ product, onClick }: Props) {
   const [sizeGuideOpen, setSizeGuideOpen] = useState(false);
   const isSoldOut = product.stock === 0;
-  const showMarqueeBadge = product.badge === "RARE";
-  const showNewBadge = !showMarqueeBadge && isNew(product);
+  const showMarqueeBadge = !isSoldOut && product.badge === "RARE";
+  const showNewBadge = !isSoldOut && !showMarqueeBadge && isNew(product);
   const badgeLabel = showMarqueeBadge ? "MARQUEE" : "NEW";
   const badgeCls = showMarqueeBadge ? "bg-[#E8500A] text-white" : "bg-[#F5C300] text-black";
   const displayTitle = websiteProductTitle(product.name);
@@ -53,13 +53,13 @@ export default function ProductCard({ product, onClick }: Props) {
       {/* Pinned to the bottom, so prices and buttons line up across a row however long the text is. */}
       <div className="mt-auto px-3 sm:px-4 pb-3 sm:pb-4">
         <div className="flex items-center justify-between pt-2 border-t border-white/8">
-          <button type="button" onClick={() => setSizeGuideOpen(true)} className="text-[#888] text-[11px] hover:text-white underline underline-offset-2 transition-colors">Size guide</button>
+          <button type="button" onClick={() => setSizeGuideOpen(true)} className="text-[#b5b0a8] text-xs hover:text-white underline underline-offset-2 transition-colors">Size guide</button>
           <span className={`font-black text-lg ${isSoldOut ? "text-[#8a8a8a]" : "text-[#E8500A]"}`}>{isSoldOut ? "SOLD" : `£${product.price.toFixed(2)}`}</span>
         </div>
         <Link href={productPath(product)} className="mt-2 min-h-8 flex items-center text-[#aaa] hover:text-white text-[11px] font-bold underline underline-offset-4">View full details</Link>
         {!isSoldOut && <AddToCartButton product={product} className="mt-3 w-full border border-[#E8500A]/60 text-[#E8500A] hover:bg-[#E8500A] hover:text-white py-2.5 text-[11px] font-black tracking-[0.14em] transition-colors" />}
       </div>
     </article>
-    {sizeGuideOpen && <SizeGuide onClose={() => setSizeGuideOpen(false)} />}
+    {sizeGuideOpen && <SizeGuide product={product} onClose={() => setSizeGuideOpen(false)} />}
   </>;
 }

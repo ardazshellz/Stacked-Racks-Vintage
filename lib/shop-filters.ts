@@ -32,10 +32,10 @@ export function productColours(product: Product): string[] {
 }
 
 const PRICES: { label: string; min: number; max: number }[] = [
-  { label: "Under £20", min: 0, max: 20 },
-  { label: "£20 to £39", min: 20, max: 40 },
-  { label: "£40 to £59", min: 40, max: 60 },
-  { label: "£60 and over", min: 60, max: Infinity },
+  { label: "Under £15", min: 0, max: 15 },
+  { label: "£15 to £29", min: 15, max: 30 },
+  { label: "£30 to £44", min: 30, max: 45 },
+  { label: "£45 and over", min: 45, max: Infinity },
 ];
 
 // "Harley Davidson" and "Harley-Davidson" are one brand to a buyer.
@@ -117,14 +117,19 @@ export function pickGender(products: Product[], filters: ShopFilters, gender: st
   return { ...filters, gender: [gender], size: filters.size.filter((s) => sizes.includes(s)) };
 }
 
-export function shopTabs(products: Product[]): { value: string; label: string }[] {
+type Tab = { value: string; label: string };
+
+/** Who it is for (plus the two collections) on the first row, what it is on the second. Types follow the gender picked. */
+export function shopTabs(products: Product[], filters: ShopFilters = NO_FILTERS): { sections: Tab[]; types: Tab[] } {
   const stock = products.filter((p) => p.stock > 0);
-  const count = (tab: string) => stock.filter((p) => (isGender(tab) ? matchesFacet(p, "gender", tab, NO_FILTERS) : matchesTab(p, tab))).length;
-  return [
-    "all", "new", ...GENDERS,
-    ...[...CATEGORIES].sort((a, b) => count(b) - count(a)),
-    "marquee",
-  ].filter((tab) => count(tab) > 0).map((value) => ({ value, label: tabLabel(value) }));
+  const inGender = filters.gender.length ? stock.filter((p) => filters.gender.some((g) => matchesFacet(p, "gender", g, NO_FILTERS))) : stock;
+  const count = (tab: string, from = stock) => from.filter((p) => (isGender(tab) ? matchesFacet(p, "gender", tab, NO_FILTERS) : matchesTab(p, tab))).length;
+  const tabs = (values: string[]) => values.map((value) => ({ value, label: tabLabel(value) }));
+  return {
+    sections: tabs(["all", ...GENDERS, "new", "marquee"].filter((tab) => count(tab) > 0)),
+    // The type already picked stays, so it can be switched off.
+    types: tabs([...CATEGORIES].filter((tab) => tab === filters.tab || count(tab, inGender) > 0).sort((a, b) => count(b, inGender) - count(a, inGender))),
+  };
 }
 
 export function tabLabel(tab: string): string {
@@ -166,6 +171,8 @@ export function filtersFromParams(params: URLSearchParams, products: Product[]):
     sort: sort === "price-low" || sort === "price-high" ? sort : "newest",
   };
   for (const { id } of FACETS) filters[id] = [...new Set(params.getAll(id))];
+  // Old shared links may hold a price range that no longer exists.
+  filters.price = filters.price.filter((label) => PRICES.some((p) => p.label === label));
   // A link to a brand that has sold out shows the rest of the shop instead of an empty page.
   filters.brand = brands.filter((name) => filters.brand.some((b) => brandKey(b) === brandKey(name)));
   return filters;

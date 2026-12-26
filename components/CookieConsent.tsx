@@ -77,28 +77,15 @@ export default function CookieConsent() {
   return (
     <>
       {analytics}
-      <div className="fixed bottom-0 left-0 right-0 z-[200] bg-[#111] border-t border-white/10 px-4 py-4 sm:py-5">
-        <div className="max-w-5xl mx-auto flex flex-col sm:flex-row items-start sm:items-center gap-4">
-          <div className="flex-1">
-            <p className="text-white text-xs font-bold mb-1">This site uses cookies</p>
-            <p className="text-[#aaa] text-[11px] leading-relaxed">
-              We use optional Google Analytics and Meta Pixel cookies to understand site use and measure advertising. Stripe may use essential cookies when you choose to pay. Read our{" "}
-              <a href="/legal/privacy" className="text-[#E8500A] hover:underline">Privacy Policy</a>.
-            </p>
-          </div>
-          <div className="flex gap-2 shrink-0">
-            <button
-              onClick={decline}
-              className="text-[10px] font-black tracking-[0.15em] uppercase px-5 py-2.5 border border-white/25 text-[#aaa] hover:border-white/40 hover:text-white transition-colors"
-            >
-              Decline
-            </button>
-            <button
-              onClick={accept}
-              className="text-[10px] font-black tracking-[0.15em] uppercase px-5 py-2.5 bg-[#E8500A] text-white hover:bg-[#c94009] transition-colors"
-            >
-              Accept Analytics
-            </button>
+      <div className="fixed bottom-0 left-0 right-0 z-[200] border-t border-white/15 bg-[#111] px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3">
+        <div className="mx-auto flex max-w-5xl flex-col gap-2.5 sm:flex-row sm:items-center sm:gap-6">
+          <p className="flex-1 text-[13px] leading-snug text-[#d2d2d2]">
+            <strong className="text-white">Cookies:</strong> optional Google Analytics and Meta cookies measure site use and adverts. Stripe may use essential ones when you pay.{" "}
+            <a href="/legal/privacy" className="text-white underline underline-offset-2">Privacy policy</a>
+          </p>
+          <div className="grid shrink-0 grid-cols-2 gap-2">
+            <button onClick={decline} className="min-h-11 border border-white/50 px-6 text-sm font-bold text-white transition-colors hover:border-white">Decline</button>
+            <button onClick={accept} className="min-h-11 border border-white/50 px-6 text-sm font-bold text-white transition-colors hover:border-white">Accept</button>
           </div>
         </div>
       </div>

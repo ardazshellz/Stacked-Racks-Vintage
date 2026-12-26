@@ -3,7 +3,9 @@
 import { useState, useRef, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { getBrandsInStock, type Product } from "@/lib/products";
+import { productMatchesGender, type Product, type ProductGender } from "@/lib/products";
+import { facetOptions, facetValueLabel, filterProducts, filtersToParams, NO_FILTERS, shopTabs, sizeOptions, type ShopFilters } from "@/lib/shop-filters";
+import { WOMENS_UK_SIZES } from "@/lib/sizing";
 import { useProducts } from "@/hooks/useProducts";
 import CartLink from "./CartLink";
 
@@ -18,114 +20,44 @@ interface NavItem {
   groups: DropdownGroup[];
 }
 
-function buildNavItems(inStockBrands: string[]): NavItem[] {
-  const mensBrands = inStockBrands.map((b) => ({
-    label: b,
-    href: `/shop?gender=Mens&brand=${encodeURIComponent(b)}`,
-  }));
-  const womensBrands = inStockBrands.map((b) => ({
-    label: b,
-    href: `/shop?gender=Womens&brand=${encodeURIComponent(b)}`,
-  }));
-
-  return [
-    {
-      label: "New In",
-      href: "/shop?new=true",
+/** Only links that lead to something in stock. */
+function buildNavItems(products: Product[]): NavItem[] {
+  const stock = products.filter((p) => p.stock > 0);
+  const link = (picked: Partial<ShopFilters>) => `/shop?${filtersToParams({ ...NO_FILTERS, ...picked })}`;
+  const brands = (from: Product[], picked: Partial<ShopFilters>) =>
+    ({ heading: "Brand", items: facetOptions(from, "brand").slice(0, 12).map((b) => ({ label: b, href: link({ ...picked, brand: [b] }) })) });
+  const department = (label: string, gender: ProductGender): NavItem => {
+    const picked = { gender: [gender] };
+    return {
+      label,
+      href: link(picked),
       groups: [
-        {
-          heading: "Gender",
-          items: [
-            { label: "Men's", href: "/shop?new=true&gender=Mens" },
-            { label: "Women's", href: "/shop?new=true&gender=Womens" },
-          ],
-        },
-        {
-          heading: "Fits",
-          items: ["XS", "S", "M", "L", "XL", "XXL"].map((s) => ({
-            label: s,
-            href: `/shop?new=true&size=${s}`,
-          })),
-        },
-        ...(inStockBrands.length
-          ? [{ heading: "Brand", items: inStockBrands.map((b) => ({ label: b, href: `/shop?new=true&brand=${encodeURIComponent(b)}` })) }]
-          : []),
+        { heading: "Type", items: shopTabs(stock, { ...NO_FILTERS, ...picked }).types.map((t) => ({ label: t.label, href: link({ ...picked, tab: t.value }) })) },
+        { heading: "Fits", items: sizeOptions(stock, gender).map((s) => ({ label: gender === "Womens" && WOMENS_UK_SIZES[s] ? `${s} (UK ${WOMENS_UK_SIZES[s]})` : s, href: link({ ...picked, size: [s] }) })) },
+        brands(stock.filter((p) => productMatchesGender(p, gender)), picked),
       ],
-    },
-    {
-      label: "Men's",
-      href: "/shop?gender=Mens",
+    };
+  };
+  const collection = (label: string, tab: string): NavItem => {
+    const from = filterProducts(stock, { ...NO_FILTERS, tab });
+    return {
+      label,
+      href: link({ tab }),
       groups: [
-        {
-          heading: "Category",
-          items: ["Jackets", "Hoodies", "T-Shirts", "Jerseys", "Knitwear", "Hats"].map((c) => ({
-            label: c,
-            href: `/shop?gender=Mens&category=${encodeURIComponent(c)}`,
-          })),
-        },
-        {
-          heading: "Fits",
-          items: ["S", "M", "L", "XL", "XXL"].map((s) => ({
-            label: s,
-            href: `/shop?gender=Mens&size=${s}`,
-          })),
-        },
-        ...(mensBrands.length ? [{ heading: "Brand", items: mensBrands }] : []),
+        { heading: "Browse", items: [{ label: `All ${label}`, href: link({ tab }) }, ...facetOptions(from, "gender").map((g) => ({ label: facetValueLabel("gender", g), href: link({ tab, gender: [g] }) }))] },
+        brands(from, { tab }),
       ],
-    },
-    {
-      label: "Women's",
-      href: "/shop?gender=Womens",
-      groups: [
-        {
-          heading: "Category",
-          items: ["Jackets", "Tops", "Knitwear", "Hats"].map((c) => ({
-            label: c,
-            href: `/shop?gender=Womens&category=${encodeURIComponent(c)}`,
-          })),
-        },
-        {
-          heading: "Fits",
-          items: ["XS", "S", "M", "L", "XL", "XXL"].map((s) => ({
-            label: s,
-            href: `/shop?gender=Womens&size=${s}`,
-          })),
-        },
-        ...(womensBrands.length ? [{ heading: "Brand", items: womensBrands }] : []),
-      ],
-    },
-    {
-      label: "Marquee",
-      href: "/shop?rare=true",
-      groups: [
-        {
-          heading: "Browse",
-          items: [
-            { label: "All Marquee", href: "/shop?rare=true" },
-            { label: "Men's", href: "/shop?rare=true&gender=Mens" },
-            { label: "Women's", href: "/shop?rare=true&gender=Womens" },
-          ],
-        },
-        {
-          heading: "Era",
-          items: ["80s", "90s", "00s", "2010s", "2020s"].map((e) => ({
-            label: e,
-            href: `/shop?era=${e}`,
-          })),
-        },
-        ...(inStockBrands.length
-          ? [{ heading: "Brand", items: inStockBrands.map((b) => ({ label: b, href: `/shop?rare=true&brand=${encodeURIComponent(b)}` })) }]
-          : []),
-      ],
-    },
-  ];
+    };
+  };
+  return [collection("New In", "new"), department("Men's", "Mens"), department("Women's", "Womens"), department("Kids", "Kids"), collection("Marquee", "marquee")]
+    .map((item) => ({ ...item, groups: item.groups.filter((g) => g.items.length > 0) }))
+    .filter((item) => item.label !== "Kids" || item.groups.length > 0);
 }
 
 export default function Navbar({ products: suppliedProducts }: { products?: Product[] }) {
   const fetchedProducts = useProducts();
   const products = suppliedProducts ?? fetchedProducts;
-  const inStockBrands = getBrandsInStock(products);
-  const navItems = buildNavItems(inStockBrands);
+  const navItems = buildNavItems(products);
 
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -179,7 +111,7 @@ export default function Navbar({ products: suppliedProducts }: { products?: Prod
               >
                 <a
                   href={item.href}
-                  className="px-4 py-2 text-sm font-bold text-white/70 hover:text-white transition-colors tracking-widest uppercase flex items-center gap-1.5"
+                  className="whitespace-nowrap px-2.5 xl:px-3.5 py-2 text-sm font-bold text-white/70 hover:text-white transition-colors tracking-widest uppercase flex items-center gap-1.5"
                 >
                   {item.label}
                   <svg className="w-3 h-3 opacity-40" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
@@ -234,7 +166,7 @@ export default function Navbar({ products: suppliedProducts }: { products?: Prod
               onClick={() => { setSearchOpen(!searchOpen); setMobileOpen(false); }}
               aria-label="Search"
               aria-expanded={searchOpen}
-              className="lg:hidden flex h-9 w-9 items-center justify-center text-white transition-colors hover:text-[#E8500A]"
+              className="flex h-9 w-9 items-center justify-center text-white transition-colors hover:text-[#E8500A]"
             >
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="h-5 w-5"><path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-5.2-5.2m0 0A7.5 7.5 0 105.2 5.2a7.5 7.5 0 0010.6 10.6z" /></svg>
             </button>
@@ -245,12 +177,12 @@ export default function Navbar({ products: suppliedProducts }: { products?: Prod
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Instagram"
-              className="hidden lg:flex items-center gap-1.5 px-3 py-1.5 text-white/50 hover:text-white transition-colors group"
+              className="hidden xl:flex items-center gap-1.5 px-2 py-1.5 text-white/50 hover:text-white transition-colors group"
             >
               <svg viewBox="0 0 24 24" fill="currentColor" className="w-4 h-4 shrink-0">
                 <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z" />
               </svg>
-              <span className="hidden xl:inline text-xs font-bold tracking-wider uppercase">Instagram</span>
+              <span className="hidden 2xl:inline text-xs font-bold tracking-wider uppercase">Instagram</span>
             </a>
 
             {/* Vinted */}
@@ -259,10 +191,10 @@ export default function Navbar({ products: suppliedProducts }: { products?: Prod
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Vinted"
-              className="hidden lg:flex items-center gap-1.5 px-3 py-1.5 text-white/50 hover:text-[#F5C300] transition-colors"
+              className="hidden xl:flex items-center gap-1.5 px-2 py-1.5 text-white/50 hover:text-[#F5C300] transition-colors"
             >
               <span className="text-base font-black leading-none">V</span>
-              <span className="hidden xl:inline text-xs font-bold tracking-wider uppercase">Vinted</span>
+              <span className="hidden 2xl:inline text-xs font-bold tracking-wider uppercase">Vinted</span>
             </a>
 
             {/* Contact */}
@@ -289,7 +221,7 @@ export default function Navbar({ products: suppliedProducts }: { products?: Prod
       </div>
 
       {searchOpen && (
-        <form role="search" onSubmit={submitSearch} className="lg:hidden flex gap-2 border-t border-white/10 bg-[#111] px-3 py-3">
+        <form role="search" onSubmit={submitSearch} className="flex gap-2 border-t border-white/10 bg-[#111] px-3 py-3 lg:px-8">
           <label htmlFor="nav-search" className="sr-only">Search products</label>
           <input id="nav-search" name="q" type="search" autoFocus placeholder="Search name, brand, size…"
             className="min-w-0 flex-1 border border-white/20 bg-[#151515] px-3 py-2.5 text-base text-white outline-none placeholder:text-white/40 focus:border-[#E8500A]" />
@@ -351,11 +283,10 @@ export default function Navbar({ products: suppliedProducts }: { products?: Prod
             )}
           </div>
         ))}
-        <div className="p-6">
-          <a href="https://www.vinted.co.uk/member/59714764-stackedracks" target="_blank" rel="noopener noreferrer"
-            className="block w-full bg-[#E8500A] text-white text-center font-bold text-sm tracking-widest uppercase py-3 hover:bg-[#c94009] transition-colors">
-            SHOP ON VINTED →
-          </a>
+        <div className="grid px-6 py-4">
+          {[["Contact us", "/contact"], ["Delivery and returns", "/legal#delivery"], ["Track an order", "/order-status"]].map(([label, href]) => (
+            <a key={href} href={href} onClick={() => setMobileOpen(false)} className="flex min-h-11 items-center text-base text-white/85 hover:text-white">{label}</a>
+          ))}
         </div>
       </div>
     </nav>

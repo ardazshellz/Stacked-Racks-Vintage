@@ -24,8 +24,8 @@ export default function ContactPage() {
             Contact Us
           </h1>
           <p className="text-[#aaa] text-sm leading-relaxed max-w-md mx-auto">
-            Questions about an item, sizing, or your order? Reach us directly — we usually
-            reply within a few hours.
+            Questions about an item, sizing, or your order? We aim to reply within
+            24 hours on weekdays, and often sooner.
           </p>
         </div>
 
@@ -47,7 +47,7 @@ export default function ContactPage() {
               <p className="text-white font-bold text-sm tracking-wide group-hover:text-[#E8500A] transition-colors">
                 Instagram DM
               </p>
-              <p className="text-[#8a8a8a] text-xs mt-0.5">@stacked_racks_vintage · Fastest response</p>
+              <p className="text-[#b5b0a8] text-sm mt-0.5">@stacked_racks_vintage · Fastest response</p>
             </div>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="w-4 h-4 text-[#8a8a8a] group-hover:text-[#E8500A] transition-colors shrink-0">
               <path strokeLinecap="round" strokeLinejoin="round" d="M17 8l4 4m0 0l-4 4m4-4H3" />
@@ -65,7 +65,7 @@ export default function ContactPage() {
             </div>
             <div className="flex-1">
               <p className="text-white font-bold text-sm tracking-wide group-hover:text-[#E8500A] transition-colors">Email</p>
-              <p className="text-[#8a8a8a] text-xs mt-0.5">stackedracksvintage@gmail.com</p>
+              <p className="text-[#b5b0a8] text-sm mt-0.5">stackedracksvintage@gmail.com</p>
             </div>
           </a>
 
@@ -83,7 +83,7 @@ export default function ContactPage() {
               <p className="text-white font-bold text-sm tracking-wide group-hover:text-[#F5C300] transition-colors">
                 Vinted Message
               </p>
-              <p className="text-[#8a8a8a] text-xs mt-0.5">Message us directly on Vinted</p>
+              <p className="text-[#b5b0a8] text-sm mt-0.5">Message us directly on Vinted</p>
             </div>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="w-4 h-4 text-[#8a8a8a] group-hover:text-[#F5C300] transition-colors shrink-0">
               <path strokeLinecap="round" strokeLinejoin="round" d="M17 8l4 4m0 0l-4 4m4-4H3" />
@@ -93,8 +93,8 @@ export default function ContactPage() {
 
         {/* Response time note */}
         <div className="mt-10 text-center">
-          <p className="text-[#333] text-xs tracking-wide">
-            We&apos;re based in London, UK. We aim to reply within 24 hours on weekdays.
+          <p className="text-[#b5b0a8] text-sm tracking-wide">
+            We&apos;re based in London, UK.
           </p>
         </div>
       </div>

@@ -183,7 +183,7 @@ export default function HomePageClient({ initialProducts }: { initialProducts: P
             className="hidden w-72 border border-white/25 bg-[#151515] px-5 py-2.5 text-[15px] text-white outline-none placeholder:text-white/60 focus:border-[#E8500A] lg:block" />
         </div>
 
-        <ShopFilterBar products={products} filters={filters} onChange={setFilters} search={searchQuery} onClear={clearFilters} />
+        <ShopFilterBar products={products} filters={filters} onChange={setFilters} search={searchQuery} onClearSearch={() => setSearchQuery("")} onClear={clearFilters} />
 
         <div className="mx-auto max-w-7xl px-4 py-4 sm:px-6 lg:px-8">
               {filtered.length === 0 ? (
