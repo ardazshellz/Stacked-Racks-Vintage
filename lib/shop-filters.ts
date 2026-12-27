@@ -2,7 +2,7 @@ import { CATEGORIES, displayGender, ERAS, FITS, GENDERS, isNew, KIDS_SIZES, prod
 
 export type FacetId = "gender" | "size" | "price" | "colour" | "brand" | "era" | "fit";
 export type SortBy = "mix" | "newest" | "price-low" | "price-high";
-/** "all", "new", "marquee" or a product category. */
+/** "all", "new", "under20", "marquee" or a product category. */
 export interface ShopFilters extends Record<FacetId, string[]> { tab: string; sort: SortBy }
 
 export const NO_FILTERS: ShopFilters = { tab: "all", sort: "mix", gender: [], size: [], price: [], colour: [], brand: [], era: [], fit: [] };
@@ -68,6 +68,7 @@ function matchesFacet(product: Product, id: FacetId, value: string, filters: Sho
 function matchesTab(product: Product, tab: string): boolean {
   if (tab === "all") return true;
   if (tab === "new") return isNew(product);
+  if (tab === "under20") return product.price < 20;
   if (tab === "marquee") return product.badge === "RARE";
   return product.category === tab;
 }
@@ -137,7 +138,7 @@ export function shopTabs(products: Product[], filters: ShopFilters = NO_FILTERS)
   const count = (tab: string, from = stock) => from.filter((p) => (isGender(tab) ? matchesFacet(p, "gender", tab, NO_FILTERS) : matchesTab(p, tab))).length;
   const tabs = (values: string[]) => values.map((value) => ({ value, label: tabLabel(value) }));
   return {
-    sections: tabs(["all", ...GENDERS, "new", "marquee"].filter((tab) => count(tab) > 0)),
+    sections: tabs(["all", ...GENDERS, "new", "under20", "marquee"].filter((tab) => count(tab) > 0)),
     // The type already picked stays, so it can be switched off.
     types: tabs([...CATEGORIES].filter((tab) => tab === filters.tab || count(tab, inGender) > 0).sort((a, b) => count(b, inGender) - count(a, inGender))),
   };
@@ -146,6 +147,7 @@ export function shopTabs(products: Product[], filters: ShopFilters = NO_FILTERS)
 export function tabLabel(tab: string): string {
   if (tab === "all") return "All";
   if (tab === "new") return "New In";
+  if (tab === "under20") return "Under £20";
   if (tab === "marquee") return "Marquee";
   return isGender(tab) ? genderLabel(tab) : CATEGORY_LABEL[tab] ?? tab;
 }
@@ -178,7 +180,7 @@ export function filtersFromParams(params: URLSearchParams, products: Product[]):
   const brands = facetOptions(products, "brand");
   const filters: ShopFilters = {
     ...NO_FILTERS,
-    tab: params.get("new") === "true" ? "new" : params.get("rare") === "true" ? "marquee" : (CATEGORIES as readonly string[]).includes(category) ? category : "all",
+    tab: params.get("new") === "true" ? "new" : params.get("rare") === "true" ? "marquee" : params.get("under") === "20" ? "under20" : (CATEGORIES as readonly string[]).includes(category) ? category : "all",
     sort: sort === "price-low" || sort === "price-high" || sort === "newest" ? sort : "mix",
   };
   for (const { id } of FACETS) filters[id] = [...new Set(params.getAll(id))];
@@ -193,6 +195,7 @@ export function filtersToParams(filters: ShopFilters): URLSearchParams {
   const params = new URLSearchParams();
   if (filters.tab === "new") params.set("new", "true");
   else if (filters.tab === "marquee") params.set("rare", "true");
+  else if (filters.tab === "under20") params.set("under", "20");
   else if (filters.tab !== "all") params.set("category", filters.tab);
   for (const { id } of FACETS) for (const value of filters[id]) params.append(id, value);
   if (filters.sort !== "mix") params.set("sort", filters.sort);

@@ -77,6 +77,10 @@ test("the shop address keeps every choice, and menu links still work", () => {
   assert.deepEqual(read(filtersToParams(picked).toString()), picked);
   assert.deepEqual(read("new=true&gender=Womens"), { ...NO_FILTERS, tab: "new", gender: ["Womens"] });
   assert.equal(read("rare=true").tab, "marquee");
+  assert.equal(read("under=20").tab, "under20");
+  assert.equal(filtersToParams(read("under=20&gender=Mens")).toString(), "under=20&gender=Mens");
+  assert.equal(shopTitle(read("under=20&gender=Mens")), "Men's Under £20");
+  assert.deepEqual(filterProducts([item({ id: "a", price: 19.99 }), item({ id: "b", price: 20 })], read("under=20")).map((p) => p.id), ["a"]);
   assert.deepEqual(read("brand=Harley%20Davidson&era=90s"), { ...NO_FILTERS, brand: ["Harley-Davidson"], era: ["90s"] });
   assert.deepEqual(read("brand=SoldOut&category=nope"), NO_FILTERS);
 });

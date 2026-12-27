@@ -55,7 +55,7 @@ function ShopContent({ initialProducts }: { initialProducts: Product[] }) {
   const filtered = filterProducts(products, filters).filter((p) => productMatchesSearch(p, searchQuery));
 
   const title = shopTitle(filters);
-  const section = filters.tab === "new" ? SECTIONS[0] : filters.tab === "marquee" ? SECTIONS[3]
+  const section = filters.tab === "new" ? SECTIONS[0] : filters.tab === "under20" ? SECTIONS[3] : filters.tab === "marquee" ? SECTIONS[4]
     : filters.gender.length !== 1 ? null : filters.gender[0] === "Mens" ? SECTIONS[1] : filters.gender[0] === "Womens" ? SECTIONS[2] : null;
   const countText = `${filtered.length} item${filtered.length !== 1 ? "s" : ""}`;
 
