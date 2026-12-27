@@ -17,12 +17,15 @@ const POSTER_IDS = [
   "252ebc32-85d7-4ccb-aae6-0bb42751ad98",
 ];
 
+const UNDER_30 = `/shop?${new URLSearchParams([["price", "Under £15"], ["price", "£15 to £29"]])}`;
+
 export default function PosterHero({ products }: { products: Product[] }) {
   const [selectedId, setSelectedId] = useState(POSTER_IDS[0]);
   const jackets = POSTER_IDS.flatMap((id) => products.find((p) => String(p.id) === id && p.stock > 0) ?? []);
   if (!jackets.length) return <Hero />;
   const jacket = jackets.find((p) => String(p.id) === selectedId) ?? jackets[0];
   const title = websiteProductTitle(jacket.name);
+  const affordable = products.filter((p) => p.stock > 0 && p.price < 30).length;
 
   return (
     <section
@@ -83,9 +86,12 @@ export default function PosterHero({ products }: { products: Product[] }) {
               </button>
             ))}
           </div>
-          <Link href="/shop?category=Jackets" className="flex min-h-11 items-center font-semibold underline underline-offset-4 md:justify-self-end">
-            See all jackets
-          </Link>
+          <div className="flex flex-wrap justify-center gap-x-6 md:justify-self-end">
+            {affordable > 0 && <Link href={UNDER_30} className="flex min-h-11 items-center font-semibold underline underline-offset-4">{affordable} pieces under £30</Link>}
+            <Link href="/shop?category=Jackets" className="flex min-h-11 items-center font-semibold underline underline-offset-4">
+              See all jackets
+            </Link>
+          </div>
         </div>
       </div>
     </section>

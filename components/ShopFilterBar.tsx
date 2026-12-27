@@ -6,7 +6,7 @@ import { productMatchesSearch } from "@/lib/product-search";
 import { WOMENS_UK_SIZES } from "@/lib/sizing";
 import { COLOURS, FACETS, facetOptions, facetValueLabel, filterProducts, filtersToParams, NO_FILTERS, pickGender, pressTab, shopTabs, sizeOptions, tabActive, tabLabel, type FacetId, type ShopFilters, type SortBy } from "@/lib/shop-filters";
 
-const SORTS: [SortBy, string][] = [["newest", "Newest"], ["price-high", "Price: high to low"], ["price-low", "Price: low to high"]];
+const SORTS: [SortBy, string][] = [["mix", "Our mix"], ["newest", "Newest"], ["price-high", "Price: high to low"], ["price-low", "Price: low to high"]];
 const SWATCHES = Object.fromEntries(COLOURS.map((c) => [c.name, c.swatch]));
 const MULTI_SWATCH = "conic-gradient(#d33a2f 0 25%, #f5c300 0 50%, #6fa844 0 75%, #3d8fc9 0)";
 const LIST_LIMIT = 8;

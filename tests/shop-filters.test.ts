@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { facetOptions, filterProducts, filtersFromParams, filtersToParams, NO_FILTERS, pickGender, pressTab, productColours, shopTabs, shopTitle, sizeOptions, tabActive } from "../lib/shop-filters.ts";
+import { facetOptions, filterProducts, mixProducts, filtersFromParams, filtersToParams, NO_FILTERS, pickGender, pressTab, productColours, shopTabs, shopTitle, sizeOptions, tabActive } from "../lib/shop-filters.ts";
 import type { Product } from "../lib/products.ts";
 
 const item = (over: Partial<Product>): Product => ({
@@ -88,4 +88,18 @@ test("sizes belong to one gender at a time", () => {
   const mens = { ...NO_FILTERS, gender: ["Mens"], size: ["XL"] };
   assert.deepEqual(pickGender(stock, mens, "Womens"), { ...NO_FILTERS, gender: ["Womens"] });
   assert.deepEqual(pickGender(stock, mens, "Mens"), NO_FILTERS);
+});
+
+test("the shop opens on a mix of standout and affordable pieces", () => {
+  const piece = (id: string, price: number, listedDate: string, photos = 4, badge: string | null = null) =>
+    ({ id, price, listedDate, badge, stock: 1, category: "Jackets", imageUrls: Array(photos).fill("x") }) as unknown as Product;
+  const stock = [
+    piece("cheap-old", 14, "2026-10-01"), piece("cheap-new", 18, "2026-12-01"), piece("cheap-one-photo", 12, "2026-12-20", 1),
+    piece("dear-one-photo", 65, "2026-12-20", 1), piece("dear", 50, "2026-11-01"), piece("marquee", 20, "2026-10-01", 4, "RARE"),
+  ];
+  assert.deepEqual(mixProducts(stock).map((p) => p.id), ["dear", "cheap-new", "marquee", "cheap-old", "dear-one-photo", "cheap-one-photo"]);
+  assert.equal(filterProducts(stock, NO_FILTERS)[0].id, "dear");
+  assert.equal(filterProducts(stock, { ...NO_FILTERS, sort: "newest" })[0].listedDate, "2026-12-20");
+  assert.equal(filtersFromParams(new URLSearchParams("sort=newest"), []).sort, "newest");
+  assert.equal(filtersToParams({ ...NO_FILTERS, sort: "newest" }).get("sort"), "newest");
 });

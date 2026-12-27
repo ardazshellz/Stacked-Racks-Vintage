@@ -1,11 +1,11 @@
 import { CATEGORIES, displayGender, ERAS, FITS, GENDERS, isNew, KIDS_SIZES, productMatchesGender, productMatchesSize, SIZES, type Product } from "./products.ts";
 
 export type FacetId = "gender" | "size" | "price" | "colour" | "brand" | "era" | "fit";
-export type SortBy = "newest" | "price-low" | "price-high";
+export type SortBy = "mix" | "newest" | "price-low" | "price-high";
 /** "all", "new", "marquee" or a product category. */
 export interface ShopFilters extends Record<FacetId, string[]> { tab: string; sort: SortBy }
 
-export const NO_FILTERS: ShopFilters = { tab: "all", sort: "newest", gender: [], size: [], price: [], colour: [], brand: [], era: [], fit: [] };
+export const NO_FILTERS: ShopFilters = { tab: "all", sort: "mix", gender: [], size: [], price: [], colour: [], brand: [], era: [], fit: [] };
 
 export const COLOURS: { name: string; swatch: string; words: RegExp }[] = [
   { name: "Black", swatch: "#000000", words: /\bblack\b/ },
@@ -72,14 +72,25 @@ function matchesTab(product: Product, tab: string): boolean {
   return product.category === tab;
 }
 
+const newestFirst = (a: Product, b: Product) => new Date(b.listedDate).getTime() - new Date(a.listedDate).getTime();
+
+/** Shop front order: a standout piece, then an affordable one, and so on. Pieces with only one or two photos wait at the back of each group. */
+export function mixProducts(products: Product[]): Product[] {
+  const order = (a: Product, b: Product) => Number((b.imageUrls?.length ?? 0) > 2) - Number((a.imageUrls?.length ?? 0) > 2) || newestFirst(a, b);
+  const isStandout = (p: Product) => p.badge === "RARE" || p.price >= 30;
+  const standout = products.filter(isStandout).sort(order);
+  const affordable = products.filter((p) => !isStandout(p)).sort(order);
+  return Array.from({ length: Math.max(standout.length, affordable.length) }, (_, i) => [standout[i], affordable[i]]).flat().filter(Boolean);
+}
+
 export function filterProducts(products: Product[], filters: ShopFilters): Product[] {
-  return products
+  const matches = products
     .filter((p) => p.stock > 0 && matchesTab(p, filters.tab) &&
-      FACETS.every(({ id }) => !filters[id].length || filters[id].some((value) => matchesFacet(p, id, value, filters))))
-    .sort((a, b) =>
-      filters.sort === "price-low" ? a.price - b.price
-        : filters.sort === "price-high" ? b.price - a.price
-          : new Date(b.listedDate).getTime() - new Date(a.listedDate).getTime());
+      FACETS.every(({ id }) => !filters[id].length || filters[id].some((value) => matchesFacet(p, id, value, filters))));
+  if (filters.sort === "price-low") return matches.sort((a, b) => a.price - b.price);
+  if (filters.sort === "price-high") return matches.sort((a, b) => b.price - a.price);
+  // "New in" always means newest first.
+  return filters.sort === "newest" || filters.tab === "new" ? matches.sort(newestFirst) : mixProducts(matches);
 }
 
 /** Choices with something in stock, so a button never leads to an empty list by itself. */
@@ -168,7 +179,7 @@ export function filtersFromParams(params: URLSearchParams, products: Product[]):
   const filters: ShopFilters = {
     ...NO_FILTERS,
     tab: params.get("new") === "true" ? "new" : params.get("rare") === "true" ? "marquee" : (CATEGORIES as readonly string[]).includes(category) ? category : "all",
-    sort: sort === "price-low" || sort === "price-high" ? sort : "newest",
+    sort: sort === "price-low" || sort === "price-high" || sort === "newest" ? sort : "mix",
   };
   for (const { id } of FACETS) filters[id] = [...new Set(params.getAll(id))];
   // Old shared links may hold a price range that no longer exists.
@@ -184,6 +195,6 @@ export function filtersToParams(filters: ShopFilters): URLSearchParams {
   else if (filters.tab === "marquee") params.set("rare", "true");
   else if (filters.tab !== "all") params.set("category", filters.tab);
   for (const { id } of FACETS) for (const value of filters[id]) params.append(id, value);
-  if (filters.sort !== "newest") params.set("sort", filters.sort);
+  if (filters.sort !== "mix") params.set("sort", filters.sort);
   return params;
 }
