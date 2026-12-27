@@ -6,11 +6,11 @@ export default function FloatingButtons() {
   const [expanded, setExpanded] = useState(false);
 
   return (
-    <div className="fixed bottom-6 right-4 z-50 flex flex-col items-end gap-3">
+    <div className="fixed bottom-6 right-4 z-50 hidden flex-col items-end gap-3 lg:flex">
       {/* Buttons — visible when expanded or on hover */}
       <div
         className={`flex flex-col items-end gap-2 transition-all duration-200 ${
-          expanded ? "opacity-100 translate-y-0 pointer-events-auto" : "opacity-0 translate-y-2 pointer-events-none"
+          expanded ? "visible opacity-100 translate-y-0" : "invisible opacity-0 translate-y-2"
         }`}
       >
         {/* Instagram DM */}
@@ -33,6 +33,7 @@ export default function FloatingButtons() {
       <button
         onClick={() => setExpanded(!expanded)}
         aria-label="Contact us"
+        aria-expanded={expanded}
         className={`w-12 h-12 flex items-center justify-center shadow-xl transition-all duration-200 ${
           expanded
             ? "bg-[#E8500A] text-white rotate-45"

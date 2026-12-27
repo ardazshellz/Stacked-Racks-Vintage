@@ -122,11 +122,24 @@ export function productGenderLabel(product: Product) {
 }
 
 export function productSizeLabel(product: Product) {
-  if (product.displaySize?.trim()) return product.displaySize.trim();
+  // Pages add "Fits" themselves, so drop it when it was typed into the size too.
+  const displaySize = product.displaySize?.trim().replace(/^fits\s+/i, "");
+  if (displaySize) return displaySize;
   if (product.secondaryGender && product.secondarySize) {
     return `${displayGender(product.gender)} ${product.size} / ${displayGender(product.secondaryGender)} ${product.secondarySize}`;
   }
   return product.size;
+}
+
+/** The stored grades have no "Very good", so use it when the description says so. */
+export function productCondition(product: Product): string {
+  return /\bvery good\b[^.]*\bcondition\b/i.test(product.description) ? "Very good" : product.condition;
+}
+
+/** Short facts shown in boxes. Unknown ones are left out rather than shown blank. */
+export function productFacts(product: Product): [string, string][] {
+  return ([["Fits", productSizeLabel(product)], ["Era", product.era], ["Condition", productCondition(product)], ["Fit", product.fit]] as [string, string | undefined][])
+    .filter((fact): fact is [string, string] => Boolean(fact[1]?.trim()));
 }
 
 export function websiteProductTitle(name: string) {

@@ -12,7 +12,7 @@ import { isAdminRequest } from "@/lib/server/admin-auth";
 import { productPath, productSlug } from "@/lib/product-url";
 import { buyButtonDeliveryText, calculatePostage, EUROPE_POSTAGE, WORLD_POSTAGE } from "@/lib/shipping";
 import { hasMeasurements, NO_MEASUREMENTS, productMeasurements, sizeNote } from "@/lib/sizing";
-import { getVintedItemUrl, publicProduct, productGenderLabel, productSizeLabel, websiteProductTitle } from "@/lib/products";
+import { getVintedItemUrl, publicProduct, productFacts, productGenderLabel, productSizeLabel, websiteProductTitle } from "@/lib/products";
 
 export const dynamic = "force-dynamic";
 
@@ -106,7 +106,7 @@ export default async function ProductPage({ params }: Props) {
           {/rework/i.test(product.name) && <p className="border border-white/15 p-4"><strong>What reworked means:</strong> this piece was made from other garments that could not be sold or used as they were, recycled into one.</p>}
         </div></div>
         <dl className="grid grid-cols-2 border-l border-t border-white/10 self-start">
-          {[["Fits", productSizeLabel(product)], ["Era", product.era], ["Condition", product.condition], ["Fit", product.fit], ...measurements].map(([label, value]) => <div key={label} className="border-b border-r border-white/10 p-4"><dt className="text-sm text-[#a39b90]">{label}</dt><dd className="mt-0.5 text-[17px] font-bold">{value}</dd></div>)}
+          {[...productFacts(product), ...measurements].map(([label, value]) => <div key={label} className="border-b border-r border-white/10 p-4"><dt className="text-sm text-[#a39b90]">{label}</dt><dd className="mt-0.5 text-[17px] font-bold">{value}</dd></div>)}
           {details?.flaws && <div className="col-span-2 border-b border-r border-white/10 p-4"><dt className="text-sm text-[#a39b90]">Condition notes</dt><dd className="mt-0.5 text-[17px] font-bold">{details.flaws}</dd></div>}
         </dl>
       </div>

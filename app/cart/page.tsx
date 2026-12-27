@@ -15,6 +15,7 @@ const DISPLAY = { fontFamily: "var(--font-big-shoulders), Impact, sans-serif" };
 
 export default function CartPage() {
   const [products, setProducts] = useState<Product[] | undefined>();
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -22,11 +23,11 @@ export default function CartPage() {
     if (!ids.length) { Promise.resolve().then(() => active && setProducts([])); return () => { active = false; }; }
     fetch("/api/products", { cache: "no-store" }).then(async (response) => {
       const data = await response.json();
-      if (!response.ok) throw new Error("Could not load products");
+      if (!response.ok || data.databaseReady === false) throw new Error("Could not load products");
       const unavailable = new Set<string>([...(data.hiddenProductIds ?? []), ...(data.deletedProductIds ?? [])]);
       const byId = new Map(((data.products ?? []) as Product[]).filter((product) => !unavailable.has(String(product.id))).map((product) => [String(product.id), product]));
       if (active) setProducts(ids.map((id) => byId.get(id)).filter((product): product is Product => Boolean(product)));
-    }).catch(() => active && setProducts([]));
+    }).catch(() => active && setFailed(true));
     return () => { active = false; };
   }, []);
 
@@ -38,7 +39,7 @@ export default function CartPage() {
     <Navbar />
     <div className="mx-auto mt-[92px] max-w-5xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
       <h1 className="mb-6 text-4xl font-black uppercase leading-none sm:text-5xl" style={DISPLAY}>Your cart</h1>
-      {products === undefined ? <p className="text-[#888]">Loading your items…</p> : !products.length ? <div className="border border-white/10 bg-[#111] p-8 text-center"><p className="text-xl font-bold text-white">Your cart is empty.</p><p className="mt-2 text-sm text-[#888]">Add an item from the shop, then return here to check out.</p><Link href="/shop" className="mt-5 inline-flex min-h-12 items-center bg-[#E8500A] px-6 text-sm font-bold uppercase tracking-[0.1em] text-[#0a0a0a]">Browse the shop</Link></div> : <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+      {failed ? <div role="alert" className="border border-white/10 bg-[#111] p-8 text-center"><p className="text-xl font-bold text-white">We could not load your cart.</p><p className="mt-2 text-sm text-[#bbb]">Your items are still saved. Check your connection and try again.</p><button type="button" onClick={() => window.location.reload()} className="mt-5 inline-flex min-h-12 items-center bg-[#E8500A] px-6 text-sm font-bold uppercase tracking-[0.1em] text-[#0a0a0a]">Try again</button></div> : products === undefined ? <p className="text-[#888]">Loading your items…</p> : !products.length ? <div className="border border-white/10 bg-[#111] p-8 text-center"><p className="text-xl font-bold text-white">Your cart is empty.</p><p className="mt-2 text-sm text-[#888]">Add an item from the shop, then return here to check out.</p><Link href="/shop" className="mt-5 inline-flex min-h-12 items-center bg-[#E8500A] px-6 text-sm font-bold uppercase tracking-[0.1em] text-[#0a0a0a]">Browse the shop</Link></div> : <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
         <ul className="divide-y divide-white/10 border-y border-white/10">{products.map((product) => <li key={product.id} className="flex gap-4 py-5">
           <Link href={productPath(product)} className="relative h-28 w-24 shrink-0 overflow-hidden border border-white/10 bg-[#1a1a1a]">{product.imageUrls?.[0] && <Image src={product.imageUrls[0]} alt="" fill sizes="96px" className="object-cover" />}</Link>
           <div className="min-w-0 flex-1">
