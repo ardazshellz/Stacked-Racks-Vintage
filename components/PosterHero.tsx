@@ -86,7 +86,7 @@ export default function PosterHero({ products }: { products: Product[] }) {
               </button>
             ))}
           </div>
-          <div className="flex flex-wrap justify-center gap-x-6 md:justify-self-end">
+          <div className="flex flex-wrap justify-center gap-x-6 md:justify-self-end lg:pr-14 min-[1500px]:pr-0">
             {affordable > 0 && <Link href={UNDER_30} className="flex min-h-11 items-center font-semibold underline underline-offset-4">{affordable} pieces under £30</Link>}
             <Link href="/shop?category=Jackets" className="flex min-h-11 items-center font-semibold underline underline-offset-4">
               See all jackets
