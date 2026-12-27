@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Product, productSizeLabel, websiteProductTitle } from "@/lib/products";
+import { Product, productCondition, productSizeLabel, websiteProductTitle } from "@/lib/products";
 import ProductModal from "./ProductModal";
 import Image from "next/image";
 
@@ -89,7 +89,7 @@ export default function MarqueeGrid({ products, compact }: Props) {
                     {/* Price overlay at bottom */}
                     <div className="absolute bottom-0 left-0 right-0 px-4 py-4">
                       <div className="flex items-end justify-between">
-                        <span className="text-white/60 text-xs tracking-widest uppercase">{product.era} · {product.condition}</span>
+                        <span className="text-white/60 text-xs tracking-widest uppercase">{[product.era, productCondition(product)].filter(Boolean).join(" · ")}</span>
                         <span className="text-[#E8500A] font-black text-2xl">£{product.price}</span>
                       </div>
                     </div>

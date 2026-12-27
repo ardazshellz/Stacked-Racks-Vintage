@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { buyButtonDeliveryText, calculatePostage, EUROPE_POSTAGE, FREE_SHIPPING_THRESHOLD, shippingZone, STANDARD_POSTAGE, WORLD_POSTAGE } from "../lib/shipping.ts";
 import { productPath, productSlug } from "../lib/product-url.ts";
 import { correctMarketingText, discountedPrices, generateCampaignDraft, normalizePromotionCode } from "../lib/promotions.ts";
-import { productGenderLabel, productMatchesGender, productMatchesSize, productSizeLabel, publicProduct, railPicks, websiteProductTitle, type Product } from "../lib/products.ts";
+import { productGenderLabel, productFacts, productMatchesGender, productMatchesSize, productSizeLabel, publicProduct, railPicks, websiteProductTitle, type Product } from "../lib/products.ts";
 
 test("UK postage switches exactly at £45, based on the discounted subtotal", () => {
   assert.equal(FREE_SHIPPING_THRESHOLD, 45);
@@ -95,6 +95,14 @@ test("one dual-fit product appears in both departments without duplicating stock
   assert.equal(product.stock, 1);
   assert.equal(productGenderLabel(product), "Men's + Women's");
   assert.equal(productSizeLabel(product), "Men's XS / Women's M");
+});
+
+test("product facts say Fits once, skip an unknown era and agree with the description", () => {
+  const product = { size: "S", displaySize: "Fits Women's UK 8 (label 16)", era: "", condition: "Good", fit: "Regular", description: "Tagged M.\nVery good pre-owned condition." } as unknown as Product;
+
+  assert.equal(productSizeLabel(product), "Women's UK 8 (label 16)");
+  assert.deepEqual(productFacts(product), [["Fits", "Women's UK 8 (label 16)"], ["Condition", "Very good"], ["Fit", "Regular"]]);
+  assert.deepEqual(productFacts({ ...product, era: "00s", description: "Good pre-owned condition." }).slice(1, 3), [["Era", "00s"], ["Condition", "Good"]]);
 });
 
 test("public products never carry purchase costs or sources", () => {
