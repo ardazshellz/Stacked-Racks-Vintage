@@ -1,4 +1,4 @@
-// stickers = a front-page picture that already says the name, so the label is only read out by screen readers.
+// stickers = brighter picture for the front-page square only, so it gets a darker tint than the photos.
 // focus = background-position for the shop page banner. Men's lifts 2vw so the left man's hair touches the top edge.
 export const SECTIONS = [
   { id: "new-in",  label: "New In",  sub: "Last 14 days", href: "/shop?new=true",     image: "/section-new-in.jpg",  focus: "center 25%" },
@@ -28,15 +28,15 @@ export default function SectionBoxes() {
                 height: "160px",
                 backgroundImage: `url(${stickers ?? box.image})`,
                 backgroundSize: "cover",
-                backgroundPosition: stickers ? "32% center" : "top center",
+                backgroundPosition: stickers ? "32% top" : "top center",
                 backgroundColor: "#111",
               }}
             >
               {/* Gradient overlay */}
-              {!stickers && <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/50 to-black/10" />}
+              <div className={`absolute inset-0 bg-gradient-to-t ${stickers ? "from-black from-25% via-black/80 via-50% to-black/45" : "from-black/90 via-black/50 to-black/10"}`} />
 
               {/* Content */}
-              <div className={stickers ? "sr-only" : "relative z-10 flex flex-col h-full p-4 sm:p-5"}>
+              <div className="relative z-10 flex flex-col h-full p-4 sm:p-5">
                 <div className="mt-auto">
                   <h3 className="font-display text-white text-3xl sm:text-4xl font-extrabold uppercase leading-[0.9] mb-1">
                     {box.label}
