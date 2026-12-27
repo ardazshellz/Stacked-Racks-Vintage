@@ -1,9 +1,10 @@
+// stickers = a front-page picture that already says the name, so the label is only read out by screen readers.
 // focus = background-position for the shop page banner. Men's lifts 2vw so the left man's hair touches the top edge.
 export const SECTIONS = [
   { id: "new-in",  label: "New In",  sub: "Last 14 days", href: "/shop?new=true",     image: "/section-new-in.jpg",  focus: "center 25%" },
   { id: "mens",    label: "Men's",   sub: "All menswear",       href: "/shop?gender=Mens",  image: "/section-mens.jpg",    focus: "center -2vw" },
   { id: "womens",  label: "Women's", sub: "All womenswear",     href: "/shop?gender=Womens",image: "/section-womens.jpg",  focus: "center 25%" },
-  { id: "under-20", label: "Under £20", sub: "Bargain finds", href: "/shop?under=20", image: "/section-under-20.jpg", focus: "center 40%" },
+  { id: "under-20", label: "Under £20", sub: "Bargain finds", href: "/shop?under=20", image: "/section-under-20.jpg", focus: "center 40%", stickers: "/section-under-20-stickers.jpg" },
   // Shop page banner only; Marquee stays in the menu.
   { id: "marquee", label: "Marquee", sub: "Standout pieces", href: "/shop?rare=true",image: "/section-marquee.jpg", focus: "center 25%" },
 ] as const;
@@ -16,24 +17,26 @@ export default function SectionBoxes() {
           Shop by section
         </h2>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-          {SECTIONS.filter((box) => box.id !== "marquee").map((box) => (
+          {SECTIONS.filter((box) => box.id !== "marquee").map((box) => {
+            const stickers = "stickers" in box ? box.stickers : null;
+            return (
             <a
               key={box.id}
               href={box.href}
               className="group relative overflow-hidden flex flex-col border border-[#252525] hover:border-[#E8500A] transition-colors"
               style={{
                 height: "160px",
-                backgroundImage: box.image ? `url(${box.image})` : undefined,
+                backgroundImage: `url(${stickers ?? box.image})`,
                 backgroundSize: "cover",
-                backgroundPosition: "top center",
+                backgroundPosition: stickers ? "32% center" : "top center",
                 backgroundColor: "#111",
               }}
             >
               {/* Gradient overlay */}
-              <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/50 to-black/10" />
+              {!stickers && <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/50 to-black/10" />}
 
               {/* Content */}
-              <div className="relative z-10 flex flex-col h-full p-4 sm:p-5">
+              <div className={stickers ? "sr-only" : "relative z-10 flex flex-col h-full p-4 sm:p-5"}>
                 <div className="mt-auto">
                   <h3 className="font-display text-white text-3xl sm:text-4xl font-extrabold uppercase leading-[0.9] mb-1">
                     {box.label}
@@ -44,7 +47,8 @@ export default function SectionBoxes() {
                 </div>
               </div>
             </a>
-          ))}
+            );
+          })}
         </div>
       </div>
     </section>
