@@ -102,6 +102,7 @@ export default async function ProductPage({ params }: Props) {
       </div>
       <div className="mt-10 grid gap-8 border-t border-white/10 pt-8 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:gap-10">
         <div><h2 className="mb-3 text-3xl font-extrabold uppercase" style={{ fontFamily: "var(--font-big-shoulders), Impact, sans-serif" }}>Details</h2><div className="space-y-3 text-[17px] leading-relaxed text-[#ddd6cb] max-w-[62ch]">{product.description.split("\n").filter(Boolean).map((line) => <p key={line}>{line}</p>)}
+          {!/rework/i.test(product.name) && <p className="border border-white/15 p-4"><strong>Authenticity checked:</strong> we check every piece ourselves before listing it, using our own research and knowledge of the brand. Want a closer photo of a label or logo? <Link href="/contact" className="underline underline-offset-4 hover:text-white">Message us</Link>.</p>}
           {!hasMeasurements(product) && <p className="border border-white/15 p-4">{NO_MEASUREMENTS}</p>}
           {/rework/i.test(product.name) && <p className="border border-white/15 p-4"><strong>What reworked means:</strong> this piece was made from other garments that could not be sold or used as they were, recycled into one.</p>}
         </div></div>

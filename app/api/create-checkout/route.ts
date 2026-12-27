@@ -30,13 +30,13 @@ export async function POST(req: Request) {
   const { itemIds, itemId, name, email, phone, address, country, promotionCode, heardFrom, cameFrom } = await req.json();
   const requestedIds = [...new Set((Array.isArray(itemIds) ? itemIds : itemId ? [itemId] : []).map(String))].slice(0, MAX_ITEMS);
 
-  if (!requestedIds.length || !name || !email || !phone || !address) {
+  if (!requestedIds.length || !name || !email || !address) {
     return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
   }
 
   const safeName = String(name).trim().slice(0, 120);
   const safeEmail = String(email).trim().toLowerCase().slice(0, 254);
-  const safePhone = String(phone).trim().slice(0, 50);
+  const safePhone = String(phone ?? "").trim().slice(0, 50);
   const safeCountry = String(country ?? "United Kingdom");
   if (!shippingZone(safeCountry)) return NextResponse.json({ error: "We can't ship to that country yet" }, { status: 400 });
   const safeAddress = `${String(address).trim().slice(0, 450)}\n${safeCountry}`;

@@ -42,7 +42,7 @@ export default function PrivacyPage() {
           </Section>
 
           <Section title="What Data We Collect">
-            <p>When you place an order we collect: your full name, email address, phone number, and delivery address. This is necessary to process and ship your order.</p>
+            <p>When you place an order we collect: your full name, email address, delivery address, and phone number if you choose to give it. This is necessary to process and ship your order.</p>
             <p>When you sign up for our email list we collect your email address only.</p>
             <p>If you consent, Google Analytics collects pseudonymous usage information such as pages visited, time on site, device type and approximate location. We do not send names, order addresses or payment details to Analytics.</p>
             <p>If you consent, the Meta Pixel records website actions such as page views, product views, adding an item to the basket, starting checkout and completed purchases. This helps us measure and improve advertising. We do not send your name, delivery address or card details to Meta.</p>

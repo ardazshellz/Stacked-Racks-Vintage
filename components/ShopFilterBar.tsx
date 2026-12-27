@@ -6,7 +6,7 @@ import { productMatchesSearch } from "@/lib/product-search";
 import { WOMENS_UK_SIZES } from "@/lib/sizing";
 import { COLOURS, FACETS, facetOptions, facetValueLabel, filterProducts, filtersToParams, NO_FILTERS, pickGender, pressTab, shopTabs, sizeOptions, tabActive, tabLabel, type FacetId, type ShopFilters, type SortBy } from "@/lib/shop-filters";
 
-const SORTS: [SortBy, string][] = [["newest", "Newest"], ["price-high", "Price: high to low"], ["price-low", "Price: low to high"]];
+const SORTS: [SortBy, string][] = [["mix", "Our mix"], ["newest", "Newest"], ["price-high", "Price: high to low"], ["price-low", "Price: low to high"]];
 const SWATCHES = Object.fromEntries(COLOURS.map((c) => [c.name, c.swatch]));
 const MULTI_SWATCH = "conic-gradient(#d33a2f 0 25%, #f5c300 0 50%, #6fa844 0 75%, #3d8fc9 0)";
 const LIST_LIMIT = 8;
@@ -108,9 +108,9 @@ function FilterSheet({ open, products, filters, onApply, onClose }: { open: Open
             <>
               <fieldset className="border-b border-white/15 pb-5">
                 <legend className={`${heading} mb-2`}>Sort by</legend>
-                {SORTS.map(([value, label]) => (
+                {SORTS.filter(([value]) => draft.tab !== "new" || value !== "mix").map(([value, label]) => (
                   <label key={value} className="flex min-h-11 cursor-pointer items-center gap-3 text-base">
-                    <input type="radio" name="shop-sort" checked={draft.sort === value} onChange={() => setDraft((d) => ({ ...d, sort: value }))} className="h-5 w-5 accent-[#E8500A]" />
+                    <input type="radio" name="shop-sort" checked={(draft.tab === "new" && draft.sort === "mix" ? "newest" : draft.sort) === value} onChange={() => setDraft((d) => ({ ...d, sort: value }))} className="h-5 w-5 accent-[#E8500A]" />
                     {label}
                   </label>
                 ))}

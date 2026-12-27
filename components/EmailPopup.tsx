@@ -14,6 +14,8 @@ const EXCLUDED_ROUTES = ["/admin", "/checkout", "/cart", "/order-confirmation", 
 export default function EmailPopup() {
   const pathname = usePathname();
   const excluded = EXCLUDED_ROUTES.some((route) => pathname === route || pathname.startsWith(`${route}/`));
+  // Someone reading an item is left alone; the orange bar still opens the offer there.
+  const noAutoOffer = pathname.startsWith("/products/");
   const [visible, setVisible] = useState(false);
   const [active, setActive] = useState(false);
   const [email, setEmail] = useState("");
@@ -79,6 +81,7 @@ export default function EmailPopup() {
       }, 0);
       return () => window.clearTimeout(timer);
     }
+    if (noAutoOffer) return;
     const closedRecently = () => Date.now() - Number(localStorage.getItem(DISMISSED_KEY) ?? 0) < CLOSED_FOR_MS;
     if (localStorage.getItem(SUBSCRIBED_KEY) || closedRecently()) return;
     const started = Number(sessionStorage.getItem(VISIT_KEY)) || Date.now();
@@ -93,7 +96,7 @@ export default function EmailPopup() {
     };
     timer = window.setTimeout(offer, Math.max(WAIT_MS - (Date.now() - started), 5000));
     return () => window.clearTimeout(timer);
-  }, [excluded, open]);
+  }, [excluded, noAutoOffer, open]);
 
   useEffect(() => {
     if (!visible || excluded) return;

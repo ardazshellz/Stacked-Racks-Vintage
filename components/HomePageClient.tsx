@@ -24,7 +24,7 @@ import { EUROPE_POSTAGE, WORLD_POSTAGE } from "@/lib/shipping";
 const FAQ_ITEMS = [
   {
     q: "Are all items authentic vintage?",
-    a: "Yes — every piece is personally sourced and verified. We only sell genuine vintage clothing from the 80s, 90s, 00s and beyond. If we're not 100% sure, we don't list it.",
+    a: "Yes. Every piece is authenticity checked by the owner before it is listed, using our own research and knowledge of the brands. It is our own check, not a certificate from the brand. If you want a closer photo of a label or logo, message us before you buy. Reworked pieces are made from other garments and are described as reworked.",
   },
   {
     q: "How are items graded / what do condition ratings mean?",
