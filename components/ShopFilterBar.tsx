@@ -108,9 +108,9 @@ function FilterSheet({ open, products, filters, onApply, onClose }: { open: Open
             <>
               <fieldset className="border-b border-white/15 pb-5">
                 <legend className={`${heading} mb-2`}>Sort by</legend>
-                {SORTS.map(([value, label]) => (
+                {SORTS.filter(([value]) => draft.tab !== "new" || value !== "mix").map(([value, label]) => (
                   <label key={value} className="flex min-h-11 cursor-pointer items-center gap-3 text-base">
-                    <input type="radio" name="shop-sort" checked={draft.sort === value} onChange={() => setDraft((d) => ({ ...d, sort: value }))} className="h-5 w-5 accent-[#E8500A]" />
+                    <input type="radio" name="shop-sort" checked={(draft.tab === "new" && draft.sort === "mix" ? "newest" : draft.sort) === value} onChange={() => setDraft((d) => ({ ...d, sort: value }))} className="h-5 w-5 accent-[#E8500A]" />
                     {label}
                   </label>
                 ))}
