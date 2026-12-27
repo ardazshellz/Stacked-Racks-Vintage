@@ -4,7 +4,7 @@ export const SECTIONS = [
   { id: "new-in",  label: "New In",  sub: "Last 14 days", href: "/shop?new=true",     image: "/section-new-in.jpg",  focus: "center 25%" },
   { id: "mens",    label: "Men's",   sub: "All menswear",       href: "/shop?gender=Mens",  image: "/section-mens.jpg",    focus: "center -2vw" },
   { id: "womens",  label: "Women's", sub: "All womenswear",     href: "/shop?gender=Womens",image: "/section-womens.jpg",  focus: "center 25%" },
-  { id: "under-20", label: "Under £20", sub: "Bargain finds", href: "/shop?under=20", image: "/section-under-20.jpg", focus: "center 40%", stickers: "/section-under-20-stickers.jpg" },
+  { id: "under-20", label: "Under £20", sub: "Bargain finds", href: "/shop?under=20", image: "/section-under-20-rail.jpg", focus: "center 28%", stickers: "/section-under-20-stickers.jpg" },
   // Shop page banner only; Marquee stays in the menu.
   { id: "marquee", label: "Marquee", sub: "Standout pieces", href: "/shop?rare=true",image: "/section-marquee.jpg", focus: "center 25%" },
 ] as const;
