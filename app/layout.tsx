@@ -25,6 +25,7 @@ const plexMono = IBM_Plex_Mono({
 
 export const metadata: Metadata = {
   verification: {
+    other: { "msvalidate.01": "9E62DAFA920DD36E359E1D68D5118F22" },
     google: "IfOF6NorcA8jbpgWlHLhPSAYjb4dUEQPhODOXSRwLSE",
   },
   title: {
