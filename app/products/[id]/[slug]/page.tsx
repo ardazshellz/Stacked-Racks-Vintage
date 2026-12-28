@@ -10,7 +10,8 @@ import SizeGuideLink from "@/components/SizeGuideLink";
 import { getPublicProduct, getPublicProducts } from "@/lib/server/catalog";
 import { isAdminRequest } from "@/lib/server/admin-auth";
 import { productPath, productSlug } from "@/lib/product-url";
-import { buyButtonDeliveryText, calculatePostage, EUROPE_POSTAGE, WORLD_POSTAGE } from "@/lib/shipping";
+import { productJsonLd } from "@/lib/product-json-ld";
+import { buyButtonDeliveryText, EUROPE_POSTAGE, WORLD_POSTAGE } from "@/lib/shipping";
 import { hasMeasurements, NO_MEASUREMENTS, productMeasurements, sizeNote } from "@/lib/sizing";
 import { getVintedItemUrl, publicProduct, productFacts, productGenderLabel, productSizeLabel, websiteProductTitle } from "@/lib/products";
 
@@ -49,29 +50,7 @@ export default async function ProductPage({ params }: Props) {
   const vintedItemUrl = getVintedItemUrl(product);
   const displayTitle = websiteProductTitle(product.name);
   const measurements = productMeasurements(product);
-  const base = process.env.NEXT_PUBLIC_BASE_URL ?? "https://stackedracksvintage.co.uk";
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "Product",
-    name: product.name,
-    image: product.imageUrls ?? [],
-    description: product.description,
-    sku: String(product.id),
-    brand: { "@type": "Brand", name: product.brand },
-    itemCondition: "https://schema.org/UsedCondition",
-    offers: {
-      "@type": "Offer",
-      url: `${base}${productPath(product)}`,
-      priceCurrency: "GBP",
-      price: product.price.toFixed(2),
-      availability: product.stock > 0 ? "https://schema.org/InStock" : "https://schema.org/SoldOut",
-      shippingDetails: {
-        "@type": "OfferShippingDetails",
-        shippingDestination: { "@type": "DefinedRegion", addressCountry: "GB" },
-        shippingRate: { "@type": "MonetaryAmount", currency: "GBP", value: calculatePostage(product.price) },
-      },
-    },
-  };
+  const jsonLd = productJsonLd(product, process.env.NEXT_PUBLIC_BASE_URL ?? "https://stackedracksvintage.co.uk");
 
   return <main className="min-h-screen min-w-0 overflow-x-clip bg-[#0a0a0a]">
     <Navbar products={products} />
