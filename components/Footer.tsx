@@ -1,4 +1,6 @@
 import TrustStrip from "./TrustStrip";
+import Link from "next/link";
+import { collectionPath, collections } from "@/lib/collections";
 
 export default function Footer() {
   return (
@@ -55,6 +57,13 @@ export default function Footer() {
             </div>
           ))}
         </div>
+
+        <nav aria-label="Shop collections" className="mb-8 text-center">
+          <p className="font-plexmono text-xs uppercase tracking-widest text-[#F5C300]">Shop collections</p>
+          <div className="mt-3 flex flex-wrap justify-center gap-x-5 gap-y-1">
+            {collections.map((collection) => <Link key={collection.slug} href={collectionPath(collection)} className="py-2 text-sm text-[#c8c8c8] hover:text-white">{collection.title}</Link>)}
+          </div>
+        </nav>
 
         {/* Legal + copyright */}
         <div className="flex flex-wrap justify-center gap-x-6 gap-y-1 mb-6">
