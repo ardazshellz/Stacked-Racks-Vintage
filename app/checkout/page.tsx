@@ -19,7 +19,7 @@ function Field({ label, value, onChange, type = "text", placeholder = "", requir
   placeholder?: string; required?: boolean; autoComplete?: string;
 }) {
   const generatedId = useId();
-  return <div><label htmlFor={generatedId} className="block text-[#aaa] text-[11px] tracking-[0.16em] uppercase mb-2">{label}{required && " *"}</label><input id={generatedId} type={type} value={value} onChange={(event) => onChange(event.target.value)} placeholder={placeholder} required={required} autoComplete={autoComplete} className="w-full bg-[#1a1a1a] border border-white/15 text-white text-base sm:text-sm px-4 py-3.5 outline-none focus:border-[#E8500A] focus:ring-1 focus:ring-[#E8500A]/30 transition-colors placeholder:text-[#8a8a8a]" /></div>;
+  return <div><label htmlFor={generatedId} className="block text-[#aaa] text-[11px] tracking-[0.16em] uppercase mb-2">{label}{required && " *"}</label><input id={generatedId} type={type} value={value} onChange={(event) => onChange(event.target.value)} placeholder={placeholder} required={required} pattern={required ? ".*\\S.*" : undefined} title={required ? "Please fill in this box" : undefined} autoComplete={autoComplete} className="w-full bg-[#1a1a1a] border border-white/15 text-white text-base sm:text-sm px-4 py-3.5 outline-none focus:border-[#E8500A] focus:ring-1 focus:ring-[#E8500A]/30 transition-colors placeholder:text-[#8a8a8a]" /></div>;
 }
 
 function SummaryContent({ products, subtotal, discount, postage, total, cartMode, removeItem, country }: {

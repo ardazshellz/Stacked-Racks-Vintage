@@ -50,7 +50,7 @@ export function buyButtonDeliveryText(price: number) {
     : `£${STANDARD_POSTAGE.toFixed(2)} tracked UK delivery, free from £${FREE_SHIPPING_THRESHOLD}. 14-day returns.`;
 }
 
-/** One address part per line. The postcode stays last because the admin order list reads it from there. */
+/** One address part per line, postcode last. The checkout API adds the country as the final line. */
 export function deliveryAddress({ addressLine, flat, city, state, postcode, country }: {
   addressLine: string; flat: string; city: string; state: string; postcode: string; country: string;
 }): string {
