@@ -5,6 +5,7 @@ export const FREE_SHIPPING_THRESHOLD = 45;
 export const EUROPE_POSTAGE = 16;
 export const WORLD_POSTAGE = 30;
 export const UK = "United Kingdom";
+export const US = "United States";
 
 export const EUROPE_COUNTRIES = [
   "Austria", "Belgium", "Bulgaria", "Croatia", "Cyprus", "Czech Republic", "Denmark", "Estonia", "Finland", "France",
@@ -47,4 +48,12 @@ export function buyButtonDeliveryText(price: number) {
   return qualifiesForFreeShipping(price)
     ? "Free tracked UK delivery. 14-day returns."
     : `£${STANDARD_POSTAGE.toFixed(2)} tracked UK delivery, free from £${FREE_SHIPPING_THRESHOLD}. 14-day returns.`;
+}
+
+/** One address part per line, postcode last. The checkout API adds the country as the final line. */
+export function deliveryAddress({ addressLine, flat, city, state, postcode, country }: {
+  addressLine: string; flat: string; city: string; state: string; postcode: string; country: string;
+}): string {
+  const town = [city.trim(), country === US ? state.trim() : ""].filter(Boolean).join(", ");
+  return [addressLine.trim(), flat.trim(), town, postcode.trim().toUpperCase()].filter(Boolean).join("\n");
 }
