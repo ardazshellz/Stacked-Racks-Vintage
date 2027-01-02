@@ -1,5 +1,7 @@
 import type { Product } from "./products";
 
+export const PRODUCT_SETTINGS_NAME = "__STACKED_RACKS_PRODUCT_SETTINGS__";
+
 export interface ScheduleConfig {
   batchSize: number;
   everyDays: number;
