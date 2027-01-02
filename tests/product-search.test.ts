@@ -78,3 +78,12 @@ test("the label size, youth sizes, waists and bands are read the way a buyer mea
   assert.equal(productMatchesSearch(item("Nirvana Nevermind T-Shirt", "Nirvana"), "band tee"), true);
   assert.equal(productMatchesSearch(northFace, "band"), false);
 });
+
+test("prepared words are reused without mixing up genders or queries", () => {
+  const both = item("Kappa Jacket", "Kappa", { gender: "Mens", size: "S", secondaryGender: "Womens", secondarySize: "M" });
+  for (let round = 0; round < 2; round++) {
+    for (const [q, found] of [["medium", true], ["mens medium", false], ["womens medium", true], ["mens small", true], ["womens small", false], ["small", true], ["large", false]] as const) {
+      assert.equal(productMatchesSearch(both, q), found, q);
+    }
+  }
+});
