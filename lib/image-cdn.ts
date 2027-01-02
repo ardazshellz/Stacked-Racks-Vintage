@@ -1,5 +1,5 @@
 // Uploaded product paths are unique, so the existing /img route can cache originals.
-// Keep cdnImageUrl for emails and feeds, which need the full photo.
+// Keep cdnImageUrl for feeds and the best-seller email photo, which need the full photo.
 export const PRODUCT_IMAGE_ORIGIN = "https://hrtkcjpiglepsejntpnj.supabase.co";
 export const PRODUCT_IMAGE_PATH = "/storage/v1/object/public/product-images/";
 
@@ -17,6 +17,12 @@ export function productImagePath(src: string): string | null {
 export function cdnImageUrl(src: string, base = ""): string {
   const path = productImagePath(src);
   return path ? `${base}/img/${path}` : src;
+}
+
+/** 600 px JPEG for the 260 px email item cards. */
+export function emailCardImageUrl(src: string, base: string): string {
+  const path = productImagePath(src);
+  return path ? `${base}/img-small/${path}?w=600&f=jpg` : src;
 }
 
 export function smallImageUrl(src: string, width: number): string {

@@ -90,3 +90,14 @@ test("a missing photo is cached briefly, an outage is not", async () => {
     assert.match(response.headers.get("cache-control") ?? "", cache);
   }
 });
+
+test("the email card query gives a JPEG, and only in that exact form", async () => {
+  assert.equal(smallPhotoWidth("?w=600&f=jpg"), "600");
+  assert.equal(smallPhotoPath(["2026-12-06", "abc.jpg"], "600"), path);
+  for (const search of ["?w=600", "?f=jpg&w=600", "?w=600&f=webp", "?w=600&f=jpg&x=1", "?w=400&f=jpg", "?w=800&f=jpg"]) assert.equal(smallPhotoWidth(search), null, search);
+  let widthSeen = 0;
+  const result = await smallPhotoResponse(path, 600, okFetch(), async (_input, width) => { widthSeen = width; return resize(); });
+  assert.equal(widthSeen, 600);
+  assert.equal(result.headers.get("content-type"), "image/jpeg");
+  assert.match(result.headers.get("cache-control") ?? "", /immutable/);
+});

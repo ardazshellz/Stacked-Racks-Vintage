@@ -25,6 +25,17 @@ test("item and best seller links have the /products/<id>/<slug> shape the site s
   for (const link of links) assert.equal(link, "https://stackedracksvintage.co.uk/products/best-1/tnf-nuptse-700");
 });
 
+test("item cards use the 600 px JPEG, the best seller keeps the full photo", () => {
+  const photo = "https://hrtkcjpiglepsejntpnj.supabase.co/storage/v1/object/public/product-images/2026-12-06/abc.jpg";
+  const item = { id: "best-1", name: "TNF Nuptse", size: "S", price: 65, imageUrls: [photo] };
+  const html = dropEmailHtml({
+    items: [item], intro: "", dateLine: "Today", unsubscribeUrl,
+    bestSeller: { item, photo: 1, soldLine: "Our top drop", labels: [], blurb: "", rackTitle: "Rack" },
+  });
+  assert.match(html, /src="https:\/\/stackedracksvintage\.co\.uk\/img-small\/2026-12-06\/abc\.jpg\?w=600&amp;f=jpg" alt="TNF Nuptse" width="260"/);
+  assert.match(html, /src="https:\/\/stackedracksvintage\.co\.uk\/img\/2026-12-06\/abc\.jpg" alt="TNF Nuptse" width="542"/);
+});
+
 test("shop, Vinted and site links keep their existing labels", () => {
   const html = campaignHtml("https://stackedracksvintage.co.uk/shop\nhttps://www.vinted.co.uk/member/59714764-stackedracks\nhttps://stackedracksvintage.co.uk", "", unsubscribeUrl);
   assert.match(html, /href="https:\/\/stackedracksvintage\.co\.uk\/shop"[^>]*>Shop the latest drop →<\/a>/);
