@@ -1,11 +1,16 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { createContext, use, useState, useSyncExternalStore } from "react";
+import Link from "next/link";
 import { addCartItem, CART_UPDATED_EVENT, getCartIds, removeCartItem } from "@/lib/cart";
 import type { Product } from "@/lib/products";
+import { productPath } from "@/lib/product-url";
 import { trackEvent } from "@/lib/analytics";
 import { trackFirstParty } from "@/lib/first-party-analytics";
 import { trackMetaEvent } from "@/lib/meta-pixel";
+
+/** False while a page shows a stored list that may hold sold pieces: the button then leads to the item's own, live page. */
+export const StockLive = createContext(true);
 
 function subscribeToCart(onStoreChange: () => void) {
   window.addEventListener(CART_UPDATED_EVENT, onStoreChange);
@@ -24,6 +29,7 @@ export default function AddToCartButton({ product, className = "" }: { product: 
   );
   const isInCart = cartSnapshot.split("|").includes(String(product.id));
   const [cartFull, setCartFull] = useState(false);
+  const live = use(StockLive);
 
   const toggleCart = (event: React.MouseEvent<HTMLButtonElement>) => {
     event.preventDefault();
@@ -58,6 +64,8 @@ export default function AddToCartButton({ product, className = "" }: { product: 
       });
     }
   };
+
+  if (!live) return <Link href={productPath(product)} prefetch={false} className={`block text-center ${className}`} aria-label={`Check availability of ${product.name}`}>CHECK AVAILABILITY</Link>;
 
   return (
     <button
