@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import nodemailer from "nodemailer";
 import { welcomeEmailHtml } from "@/lib/email-html";
 import { productSizeLabel } from "@/lib/products";
@@ -81,16 +81,18 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "We could not send the email. Please try again." }, { status: 502 });
   }
 
-  try {
-    await transporter.sendMail({
-      from: `"Stacked Racks Vintage" <${gmailUser}>`,
-      to: ownerEmail,
-      subject: "New Stacked Racks email signup",
-      html: `<p>New email signup: <strong>${escapeHtml(email)}</strong></p>`,
-    });
-  } catch (error) {
-    console.error("Signup owner notification failed:", error);
-  }
+  after(async () => {
+    try {
+      await transporter.sendMail({
+        from: `"Stacked Racks Vintage" <${gmailUser}>`,
+        to: ownerEmail,
+        subject: "New Stacked Racks email signup",
+        html: `<p>New email signup: <strong>${escapeHtml(email)}</strong></p>`,
+      });
+    } catch (error) {
+      console.error("Signup owner notification failed:", error);
+    }
+  });
 
   return NextResponse.json({ ok: true });
 }
