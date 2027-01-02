@@ -1,5 +1,6 @@
 import HomePageClient from "@/components/HomePageClient";
 import { homeProducts } from "@/lib/home-products";
+import { EARLY_PRODUCTS_SCRIPT } from "@/lib/live-catalogue";
 import { getPublicProducts } from "@/lib/server/catalog";
 import type { Metadata } from "next";
 
@@ -13,5 +14,10 @@ export const revalidate = 60;
 export default async function HomePage() {
   const products = await homeProducts(getPublicProducts, process.env.NEXT_PHASE === "phase-production-build");
 
-  return <HomePageClient initialProducts={products} />;
+  return (
+    <>
+      <script dangerouslySetInnerHTML={{ __html: EARLY_PRODUCTS_SCRIPT }} />
+      <HomePageClient initialProducts={products} />
+    </>
+  );
 }
