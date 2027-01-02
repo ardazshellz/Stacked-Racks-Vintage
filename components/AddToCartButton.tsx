@@ -65,7 +65,7 @@ export default function AddToCartButton({ product, className = "" }: { product: 
     }
   };
 
-  if (!live) return <Link href={productPath(product)} prefetch={false} className={`block text-center ${className}`} aria-label={`Check availability of ${product.name}`}>CHECK AVAILABILITY</Link>;
+  if (!live) return <Link href={productPath(product)} prefetch={false} className={`block text-center ${className}`} aria-label={`Check stock of ${product.name}`}>CHECK STOCK</Link>;
 
   return (
     <button
