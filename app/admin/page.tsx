@@ -311,6 +311,17 @@ export default function AdminPage() {
     }
   }, []);
 
+  // Orders go stale while the page is open (a website sale, another tab), so opening Purchased stock refreshes them if they are over a minute old.
+  const ordersLoadedAt = useRef(0);
+  useEffect(() => { ordersLoadedAt.current = Date.now(); }, [orders]);
+  useEffect(() => {
+    if (tab !== "purchases" || Date.now() - ordersLoadedAt.current < 60_000) return;
+    void fetch("/api/admin-orders", { cache: "no-store" })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data) => { if (data?.orders) setOrders(data.orders); })
+      .catch(() => undefined);
+  }, [tab]);
+
   useEffect(() => {
     fetch("/api/admin/session", { cache: "no-store" })
       .then((response) => response.json())
@@ -1107,7 +1118,7 @@ export default function AdminPage() {
         {tab === "planner" && <Scheduler products={products} hiddenProductIds={hiddenProductIds} scheduledReleases={scheduledReleases} quietDrops={quietDrops} now={scheduleNow} busy={scheduleBusy || saving} message={scheduleMessage} updateSchedule={updateSchedule} onEdit={(product) => { editProduct(product); setTab("listings"); }} />}
         {tab === "drafts" && <Scheduler mode="browse" products={products} hiddenProductIds={hiddenProductIds} scheduledReleases={scheduledReleases} quietDrops={quietDrops} now={scheduleNow} busy={scheduleBusy || saving} message={scheduleMessage} updateSchedule={updateSchedule} onEdit={(product) => { editProduct(product); setTab("listings"); }} />}
         {tab === "website" && <WebsiteSalesTab orders={orders} products={products} abandoned={abandoned} onStatus={(order, status) => void updateOrder(order as OrderRow, status)} />}
-        {tab === "purchases" && <PurchasedStock products={products} onProductsChanged={() => void loadDashboard()} />}
+        {tab === "purchases" && <PurchasedStock products={products} orders={orders} onProductsChanged={() => void loadDashboard()} />}
         {tab === "email" && <EmailMarketing />}
         {tab === "analytics" && <AnalyticsDashboard />}
       </div>
