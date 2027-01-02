@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import { publicProduct, type Product } from "@/lib/products";
 import { productToRow, rowToProduct, type ProductRow } from "@/lib/product-db";
@@ -15,6 +16,9 @@ import { sameOrigin } from "@/lib/server/request-security";
 import { assignReleaseSlots, publicProducts, validRelease, validScheduleConfig, type ScheduleConfig } from "@/lib/listing-schedule";
 
 export const dynamic = "force-dynamic";
+
+/** Drops the cached home page once this request ends, whichever way it ends: some writes save in part before failing. */
+const remakeHomePage = () => revalidatePath("/");
 
 function validProduct(value: unknown): value is Omit<Product, "id"> {
   if (!value || typeof value !== "object") return false;
@@ -59,6 +63,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   if (!sameOrigin(req)) return NextResponse.json({ error: "Invalid request" }, { status: 403 });
+  remakeHomePage();
   const product = (await req.json()) as unknown;
   if (!validProduct(product)) {
     return NextResponse.json({ error: "Please complete the required product fields" }, { status: 400 });
@@ -87,6 +92,7 @@ export async function PATCH(req: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   if (!sameOrigin(req)) return NextResponse.json({ error: "Invalid request" }, { status: 403 });
+  remakeHomePage();
   const body = (await req.json()) as {
     schedule?: { id?: string; at?: string; auto?: string[]; drop?: string[]; email?: boolean };
     scheduleConfig?: Partial<ScheduleConfig>;
@@ -195,6 +201,7 @@ export async function DELETE(req: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   if (!sameOrigin(req)) return NextResponse.json({ error: "Invalid request" }, { status: 403 });
+  remakeHomePage();
   const id = new URL(req.url).searchParams.get("id");
   if (!id) return NextResponse.json({ error: "Missing product id" }, { status: 400 });
   if (!/^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(id)) {

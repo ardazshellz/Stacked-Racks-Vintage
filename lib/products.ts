@@ -37,6 +37,7 @@ export interface Product {
   era: Era;
   fit: Fit;
   listedDate: string; // ISO date — NEW badge shown for 14 days
+  isNew?: boolean; // Decided by the server for the cached home page; otherwise worked out from listedDate.
   description: string;
   editorialStory?: string;
   imageUrls?: string[];
@@ -170,6 +171,7 @@ export const ALL_BRANDS = [
 
 /** Every product is included in New In for 14 days from listedDate. */
 export function isNew(p: Product): boolean {
+  if (p.isNew !== undefined) return p.isNew;
   const listedAt = new Date(`${p.listedDate}T00:00:00`).getTime();
   if (!Number.isFinite(listedAt)) return false;
   const age = Date.now() - listedAt;

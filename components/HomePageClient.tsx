@@ -122,7 +122,7 @@ export default function HomePageClient({ initialProducts }: { initialProducts: P
     }
   }, []);
 
-  const products = useProducts(initialProducts);
+  const products = useProducts(initialProducts, true);
   const filtered = filterProducts(products, filters).filter((p) => productMatchesSearch(p, searchQuery));
 
   const clearFilters = () => { setFilters(NO_FILTERS); setSearchQuery(""); };
