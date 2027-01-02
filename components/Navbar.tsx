@@ -71,7 +71,11 @@ export default function Navbar({ products: suppliedProducts }: { products?: Prod
     params.delete("item");
     if (term) params.set("q", term); else params.delete("q");
     setSearchOpen(false);
-    router.push(`/shop${params.size ? `?${params}` : ""}`);
+    const url = `/shop${params.size ? `?${params}` : ""}`;
+    if (window.location.pathname !== "/shop") return router.push(url);
+    // Already on the shop: it reads ?q= from the address, so no need to load the page again.
+    if (url !== window.location.pathname + window.location.search) window.history.pushState(null, "", url);
+    window.scrollTo(0, 0);
   };
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
   const [mobileExpanded, setMobileExpanded] = useState<string | null>(null);
