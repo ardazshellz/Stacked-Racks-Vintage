@@ -4,6 +4,7 @@ import Stripe from "stripe";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import OrderConfirmationClient from "@/components/OrderConfirmationClient";
+import { buildNavItems } from "@/lib/nav-items";
 import { getPublicProducts } from "@/lib/server/catalog";
 
 export const dynamic = "force-dynamic";
@@ -34,7 +35,7 @@ export default async function OrderConfirmationPage({ searchParams }: { searchPa
   }
 
   return <main className="min-h-screen bg-[#0a0a0a] flex flex-col">
-    <Navbar products={products} />
+    <Navbar items={buildNavItems(products)} />
     <div className="mt-[92px] flex-1 flex items-center justify-center px-4 py-12">
       <section className="w-full max-w-xl bg-[#111] border border-white/10 p-6 sm:p-9 text-center">
         {paid ? <>

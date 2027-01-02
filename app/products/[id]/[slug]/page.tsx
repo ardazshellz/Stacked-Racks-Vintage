@@ -9,6 +9,7 @@ import ProductGallery from "@/components/ProductGallery";
 import SizeGuideLink from "@/components/SizeGuideLink";
 import { getPublicProduct, getPublicProducts } from "@/lib/server/catalog";
 import { isAdminRequest } from "@/lib/server/admin-auth";
+import { buildNavItems } from "@/lib/nav-items";
 import { productPath, productSlug } from "@/lib/product-url";
 import { productJsonLd } from "@/lib/product-json-ld";
 import { buyButtonDeliveryText, EUROPE_POSTAGE, WORLD_POSTAGE } from "@/lib/shipping";
@@ -53,7 +54,7 @@ export default async function ProductPage({ params }: Props) {
   const jsonLd = productJsonLd(product, process.env.NEXT_PUBLIC_BASE_URL ?? "https://stackedracksvintage.co.uk");
 
   return <main className="min-h-screen min-w-0 overflow-x-clip bg-[#0a0a0a]">
-    <Navbar products={products} />
+    <Navbar items={buildNavItems(products)} />
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
     <div className="mt-[92px] w-full min-w-0 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
       <Link href="/shop" className="inline-flex min-h-11 items-center text-[#aaa] hover:text-white text-xs uppercase tracking-widest mb-6">← Back to shop</Link>
