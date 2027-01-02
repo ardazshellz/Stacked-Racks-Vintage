@@ -364,19 +364,23 @@ export default function AdminPage() {
   const toConfirmCount = orders.filter((order) => saleStage(order) === "to_confirm").length;
   const soldCount = orders.filter((order) => saleStage(order) === "sold").length;
 
-  const paidOrders = orders.filter((order) => order.payment_status === "paid");
-  const revenue = paidOrders.reduce((sum, order) => sum + Number(order.total), 0);
-  const pendingFulfilment = orders.filter((order) => order.payment_status === "paid" && !["dispatched", "delivered"].includes(order.fulfilment_status ?? "paid")).length;
-  const soldStockCost = paidOrders.reduce((sum, order) => sum + orderPurchaseCost(order, products), 0);
-  const grossProfitBeforeFees = paidOrders.reduce((sum, order) => sum + Number(order.price) - orderPurchaseCost(order, products) - orderPostageCost(order), 0);
-  // 20% estimate over every paid sale (delivered or not), so it shows what to set aside as sales come in.
-  const taxToSetAside = paidOrders.reduce((sum, order) => sum + orderTax(order, products), 0);
   const currentTaxYear = taxYear(new Date().toISOString());
-  const thisYearOrders = paidOrders.filter((order) => taxYear(order.date_of_sale) === currentTaxYear);
-  const taxThisYear = thisYearOrders.reduce((sum, order) => sum + orderTax(order, products), 0);
-  const stockTax = taxByStockAge(thisYearOrders, products);
-  const accountRowList = accountRows(orders, products, exportFrom, exportTo);
-  const taxRows = taxSummary(orders, products);
+  // Memoised: these walk every order, and the page re-renders on each keystroke and every 30 seconds.
+  const { paidOrders, revenue, pendingFulfilment, soldStockCost, grossProfitBeforeFees, taxToSetAside, taxThisYear, stockTax, accountRowList, taxRows } = useMemo(() => {
+    const paidOrders = orders.filter((order) => order.payment_status === "paid");
+    const revenue = paidOrders.reduce((sum, order) => sum + Number(order.total), 0);
+    const pendingFulfilment = orders.filter((order) => order.payment_status === "paid" && !["dispatched", "delivered"].includes(order.fulfilment_status ?? "paid")).length;
+    const soldStockCost = paidOrders.reduce((sum, order) => sum + orderPurchaseCost(order, products), 0);
+    const grossProfitBeforeFees = paidOrders.reduce((sum, order) => sum + Number(order.price) - orderPurchaseCost(order, products) - orderPostageCost(order), 0);
+    // 20% estimate over every paid sale (delivered or not), so it shows what to set aside as sales come in.
+    const taxToSetAside = paidOrders.reduce((sum, order) => sum + orderTax(order, products), 0);
+    const thisYearOrders = paidOrders.filter((order) => taxYear(order.date_of_sale) === currentTaxYear);
+    const taxThisYear = thisYearOrders.reduce((sum, order) => sum + orderTax(order, products), 0);
+    const stockTax = taxByStockAge(thisYearOrders, products);
+    const accountRowList = accountRows(orders, products, exportFrom, exportTo);
+    const taxRows = taxSummary(orders, products);
+    return { paidOrders, revenue, pendingFulfilment, soldStockCost, grossProfitBeforeFees, taxToSetAside, taxThisYear, stockTax, accountRowList, taxRows };
+  }, [orders, products, exportFrom, exportTo, currentTaxYear]);
   const managedProducts = useMemo(() => {
     const query = productSearch.trim().toLowerCase();
     const sorted = products.filter((product) => product.listingStatus !== "draft").sort((a, b) =>
