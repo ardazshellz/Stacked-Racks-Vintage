@@ -3,6 +3,7 @@
 import { useEffect, useState, useRef, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { loadMenu } from "@/lib/live-catalogue";
 import { buildNavItems, type NavItem } from "@/lib/nav-items";
 import CartLink from "./CartLink";
 
@@ -14,9 +15,7 @@ export default function Navbar({ items }: { items?: NavItem[] }) {
   useEffect(() => {
     if (!needsItems) return;
     let active = true;
-    fetch("/api/menu", { cache: "no-store" })
-      .then(async (response) => { if (response.ok) { const loaded = await response.json(); if (active) setFetchedItems(loaded); } })
-      .catch(() => { /* Keep the plain section links. */ });
+    void loadMenu().then((loaded) => { if (active && loaded) setFetchedItems(loaded); });
     return () => { active = false; };
   }, [needsItems]);
 
