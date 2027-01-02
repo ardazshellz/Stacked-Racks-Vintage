@@ -14,6 +14,17 @@ test("product URLs become complete orange item links", () => {
   assert.doesNotMatch(html, /stackedracksvintage\.co\.uk<\/a>\/products/);
 });
 
+test("item and best seller links have the /products/<id>/<slug> shape the site serves", () => {
+  const item = { id: "best-1", name: "TNF Nuptse 700", size: "S", price: 65 };
+  const html = dropEmailHtml({
+    items: [item], intro: "", dateLine: "Today", unsubscribeUrl,
+    bestSeller: { item, photo: 1, soldLine: "Our top drop", labels: [], blurb: "", rackTitle: "Rack" },
+  });
+  const links = [...html.matchAll(/href="(https:\/\/stackedracksvintage\.co\.uk\/products\/[^"]*)"/g)].map((match) => match[1]);
+  assert.ok(links.length >= 2);
+  for (const link of links) assert.equal(link, "https://stackedracksvintage.co.uk/products/best-1/tnf-nuptse-700");
+});
+
 test("shop, Vinted and site links keep their existing labels", () => {
   const html = campaignHtml("https://stackedracksvintage.co.uk/shop\nhttps://www.vinted.co.uk/member/59714764-stackedracks\nhttps://stackedracksvintage.co.uk", "", unsubscribeUrl);
   assert.match(html, /href="https:\/\/stackedracksvintage\.co\.uk\/shop"[^>]*>Shop the latest drop →<\/a>/);
@@ -143,7 +154,7 @@ test("cards show website metadata and an outlined orange button", () => {
   assert.match(html, /color:#FFFFFF;font-family:Arial,sans-serif;font-size:15px[^>]*><div class="gmail-blend-screen"><div class="gmail-blend-difference">Nike &lt;script&gt;/);
   assert.match(html, /Nike · Fits Men's M \/ Women's L/);
   assert.match(html, /color:#FFFFFF;font-family:Arial,sans-serif;font-size:20px[^>]*><div class="gmail-blend-screen"><div class="gmail-blend-difference">£45\.00/);
-  assert.match(html, /href="https:\/\/stackedracksvintage\.co\.uk\/products\/abc-123\/" style="display:block;border:1px solid #E8500A;background-color:#0A0A0A[^>]*>VIEW ITEM<\/a>/);
+  assert.match(html, /href="https:\/\/stackedracksvintage\.co\.uk\/products\/abc-123\/nike-script-alert-1-script" style="display:block;border:1px solid #E8500A;background-color:#0A0A0A[^>]*>VIEW ITEM<\/a>/);
 });
 
 test("three valid items place the CTA beside the last item in aligned rows", () => {
@@ -207,7 +218,7 @@ test("both cards share each content row so unequal titles leave buttons level", 
     [/>Short<\/div><\/div><\/td>/, /A much longer title that wraps onto more than one line/],
     [/Nike · Fits S/, /Adidas · Fits M/],
     [/£10\.00/, /£20\.00/],
-    [/products\/short\/[^>]*>VIEW ITEM<\/a>/, /products\/long\/[^>]*>VIEW ITEM<\/a>/],
+    [/products\/short\/short"[^>]*>VIEW ITEM<\/a>/, /products\/long\/[a-z0-9-]+"[^>]*>VIEW ITEM<\/a>/],
   ];
   for (const [index, row] of rows.entries()) {
     for (const pattern of pairs[index]) assert.match(row, pattern);
@@ -230,8 +241,8 @@ test("item URLs use validated ids and unsafe image or unsubscribe URLs are omitt
     items: [drop.items[0], { id: "../bad", name: "Bad", size: "S", price: 1, imageUrls: ["javascript:alert(1)"] }, { id: 42, name: "Good", size: "L", price: 20, imageUrls: ["javascript:alert(1)"] }],
     unsubscribeUrl: "javascript:alert(1)",
   });
-  assert.match(html, /href="https:\/\/stackedracksvintage\.co\.uk\/products\/abc-123\/"/);
-  assert.match(html, /href="https:\/\/stackedracksvintage\.co\.uk\/products\/42\/"/);
+  assert.match(html, /href="https:\/\/stackedracksvintage\.co\.uk\/products\/abc-123\/nike-script-alert-1-script"/);
+  assert.match(html, /href="https:\/\/stackedracksvintage\.co\.uk\/products\/42\/good"/);
   assert.doesNotMatch(html, /products\/\.\.\/bad|javascript:|>Bad<|>Unsubscribe</);
   assert.equal((html.match(/>VIEW ITEM<\/a>/g) ?? []).length, 2);
   assert.equal(validDropItemId("abc_DEF-123"), true);
