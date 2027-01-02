@@ -3,10 +3,10 @@ import { NextResponse } from "next/server";
 import { publicProduct, type Product } from "@/lib/products";
 import { productToRow, rowToProduct, type ProductRow } from "@/lib/product-db";
 import { isAdminRequest } from "@/lib/server/admin-auth";
+import { loadAllProducts } from "@/lib/server/catalog";
 import { getSupabaseAdmin } from "@/lib/server/supabase";
 import {
   PRODUCT_SETTINGS_NAME,
-  parseProductSettings,
   getProductSettings,
   saveProductSettings,
 } from "@/lib/server/product-settings";
@@ -32,16 +32,9 @@ function validProduct(value: unknown): value is Omit<Product, "id"> {
 
 export async function GET(req: Request) {
   try {
-    const { data, error } = await getSupabaseAdmin()
-      .from("products")
-      .select("*")
-      .order("created_at", { ascending: false });
-    if (error) throw error;
-    const rows = data as ProductRow[];
-    const settingsRow = rows.find((row) => row.name === PRODUCT_SETTINGS_NAME);
-    const settings = parseProductSettings(settingsRow?.description);
+    const { rows, settings } = await loadAllProducts();
     const admin = new URL(req.url).searchParams.get("admin") === "true" && await isAdminRequest();
-    const visible = rows.filter(row => row.name !== PRODUCT_SETTINGS_NAME)
+    const visible = rows
       .filter(row => admin || !row.reserved_until || Date.parse(row.reserved_until) <= Date.now()).map(rowToProduct);
     return NextResponse.json({
       products: (admin ? visible : publicProducts(visible, settings))

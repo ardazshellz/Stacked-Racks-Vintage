@@ -1,9 +1,7 @@
 import { getSupabaseAdmin } from "./supabase";
 
-export const PRODUCT_SETTINGS_NAME = "__STACKED_RACKS_PRODUCT_SETTINGS__";
-
-import { parseProductSettings, type ProductSettings } from "../listing-schedule";
-export { parseProductSettings, type ProductSettings } from "../listing-schedule";
+import { PRODUCT_SETTINGS_NAME, parseProductSettings, type ProductSettings } from "../listing-schedule";
+export { PRODUCT_SETTINGS_NAME, parseProductSettings, type ProductSettings } from "../listing-schedule";
 
 export async function getProductSettings(): Promise<ProductSettings> {
   const { data, error } = await getSupabaseAdmin()

@@ -1,27 +1,29 @@
 import "server-only";
 
 import { publicProduct, type Product } from "@/lib/products";
-import { rowToProduct, type ProductRow } from "@/lib/product-db";
+import { rowToProduct } from "@/lib/product-db";
+import { readAllProducts } from "@/lib/server/all-products";
 import { getSupabaseAdmin } from "@/lib/server/supabase";
-import { PRODUCT_SETTINGS_NAME, parseProductSettings } from "@/lib/server/product-settings";
+import { getProductSettings } from "@/lib/server/product-settings";
 
 import { publicProducts } from "@/lib/listing-schedule";
 
-/** Owner-only fields are stripped unless includePrivate is set (owner views only). */
-export async function getPublicProducts(includePrivate = false): Promise<Product[]> {
-  const { data, error } = await getSupabaseAdmin()
+export function loadAllProducts() {
+  return readAllProducts((from, to) => getSupabaseAdmin()
     .from("products")
     .select("*")
-    .order("created_at", { ascending: false });
-  if (error) throw error;
+    .order("created_at", { ascending: false })
+    .order("id")
+    .range(from, to), getProductSettings);
+}
 
-  const rows = (data ?? []) as ProductRow[];
-  const settingsRow = rows.find((row) => row.name === PRODUCT_SETTINGS_NAME);
-  const settings = parseProductSettings(settingsRow?.description);
+/** Owner-only fields are stripped unless includePrivate is set (owner views only). */
+export async function getPublicProducts(includePrivate = false): Promise<Product[]> {
+  const { rows, settings } = await loadAllProducts();
   return publicProducts(rows
     .filter((row) => {
       const reserved = row.reserved_until && new Date(row.reserved_until).getTime() > Date.now();
-      return row.name !== PRODUCT_SETTINGS_NAME && !reserved;
+      return !reserved;
     })
     .map(rowToProduct), settings)
     .map((product) => (includePrivate ? product : publicProduct(product)));
