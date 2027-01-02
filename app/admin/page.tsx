@@ -280,29 +280,40 @@ export default function AdminPage() {
   const [saving, setSaving] = useState(false);
   const [listingMessage, setListingMessage] = useState("");
 
-  const loadDashboard = useCallback(async () => {
+  const loadDashboard = useCallback(async (only?: "orders" | "products") => {
     setLoadingData(true);
     setDataError("");
     try {
       const [ordersResponse, productsResponse] = await Promise.all([
-        fetch("/api/admin-orders", { cache: "no-store" }),
-        fetch("/api/products?admin=true", { cache: "no-store" }),
+        only === "products" ? null : fetch("/api/admin-orders", { cache: "no-store" }),
+        only === "orders" ? null : fetch("/api/products?admin=true", { cache: "no-store" }),
       ]);
-      if (ordersResponse.status === 401) {
-        setAuthenticated(false);
-        return;
+      if (ordersResponse) {
+        if (ordersResponse.status === 401) {
+          setAuthenticated(false);
+          return;
+        }
+        const ordersData = await ordersResponse.json();
+        if (!ordersResponse.ok) throw new Error(ordersData.error ?? "Could not load orders");
+        setOrders(ordersData.orders ?? []);
+        setAbandoned(ordersData.abandoned ?? []);
       }
-      const ordersData = await ordersResponse.json();
-      const productsData = await productsResponse.json();
-      if (!ordersResponse.ok) throw new Error(ordersData.error ?? "Could not load orders");
-      setOrders(ordersData.orders ?? []);
-      setAbandoned(ordersData.abandoned ?? []);
-      const deletedIds = new Set<string>(productsData.deletedProductIds ?? []);
-      setProducts((productsData.products ?? []).filter((product: Product) => !deletedIds.has(String(product.id))));
-      setHiddenProductIds(productsData.hiddenProductIds ?? []);
-      setScheduledReleases(productsData.scheduledReleases ?? {});
-      setQuietDrops(productsData.quietDrops ?? []);
-      setScheduleConfig(productsData.scheduleConfig ?? defaultScheduleConfig());
+      if (productsResponse) {
+        const productsData = await productsResponse.json();
+        // A failed query still answers 200 with an empty list; keep the products already on screen.
+        if (productsData.databaseReady === false) throw new Error("Could not load products");
+        // An expired session gets the public list (no schedule) instead of a 401.
+        if (!productsData.scheduledReleases) {
+          setAuthenticated(false);
+          return;
+        }
+        const deletedIds = new Set<string>(productsData.deletedProductIds ?? []);
+        setProducts((productsData.products ?? []).filter((product: Product) => !deletedIds.has(String(product.id))));
+        setHiddenProductIds(productsData.hiddenProductIds ?? []);
+        setScheduledReleases(productsData.scheduledReleases);
+        setQuietDrops(productsData.quietDrops ?? []);
+        setScheduleConfig(productsData.scheduleConfig ?? defaultScheduleConfig());
+      }
     } catch (error) {
       setDataError(error instanceof Error ? error.message : "Could not load dashboard data");
     } finally {
@@ -426,7 +437,7 @@ export default function AdminPage() {
     if (!response.ok) return setDataError(data.error ?? "Could not save sale");
     setShowManualSale(false);
     setManualSale({ item_id: "", customer_name: "", item_name: "", brand: "", price: 0, cost_price: 0, postage: 0, total: 0, notes: "Vinted sale" });
-    await loadDashboard();
+    await loadDashboard("orders");
   };
 
   const updateOrder = async (order: OrderRow, fulfilmentStatus: string) => {
@@ -446,14 +457,14 @@ export default function AdminPage() {
     });
     const data = await response.json();
     if (!response.ok) return setDataError(data.error ?? "Could not update order");
-    await loadDashboard();
+    await loadDashboard("orders");
   };
 
   const saveOrderPrices = async (order: OrderRow, changes: { price?: number; cost_price?: number; postage_cost?: number; bought_from?: string; cost_tax_year?: string; source?: string; photo_url?: string }) => {
     const response = await fetch("/api/admin-orders", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: order.id, ...changes }) });
     const data = await response.json();
     if (!response.ok) return setDataError(data.error ?? "Could not update sale");
-    await loadDashboard();
+    await loadDashboard("orders");
   };
 
   // Photo for a sale with no listing behind it (old direct sales), kept like the Purchased stock photos.
@@ -475,7 +486,7 @@ export default function AdminPage() {
     const response = await fetch("/api/admin-orders/receipt", { method: "POST", body });
     const data = await response.json();
     if (!response.ok) return setDataError(data.error ?? "Receipt upload failed");
-    await loadDashboard();
+    await loadDashboard("orders");
   };
 
   const copyForSheets = async () => {
@@ -654,7 +665,7 @@ export default function AdminPage() {
     setScheduleMessage("");
     try {
       await patchSchedule(body);
-      await loadDashboard();
+      await loadDashboard("products");
       setScheduleNow(Date.now());
       setScheduleMessage(message);
       window.dispatchEvent(new CustomEvent("sr:products-updated"));
@@ -687,14 +698,14 @@ export default function AdminPage() {
         setEditingId(String(data.product.id));
         try { await patchSchedule({ schedule: { auto: [String(data.product.id)] } }); }
         catch (error) {
-          await loadDashboard();
+          await loadDashboard("products");
           throw new Error(`Listing saved privately, but scheduling failed: ${error instanceof Error ? error.message : "try again"}`);
         }
       }
       if (post) {
         // Post now: make it public and drop any future release. It leaves the Drop planner.
         const shown = await fetch("/api/products", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ visibility: { id: String(data.product.id), hidden: false } }) });
-        if (!shown.ok) { await loadDashboard(); throw new Error("Listing saved, but it could not be posted to the website. It is still hidden; try again."); }
+        if (!shown.ok) { await loadDashboard("products"); throw new Error("Listing saved, but it could not be posted to the website. It is still hidden; try again."); }
       }
       setListingMessage(post ? "Posted to the website. It is live now." : schedule ? "Listing added to the release schedule" : listingStatus === "draft" ? "Saved as a draft in the Drop planner — it is not public" : editingId ? "Product updated" : "Product published to the website");
       setEditingId(null);
@@ -702,7 +713,7 @@ export default function AdminPage() {
       setQuickDetails("");
       setPhotoAnalysis("");
       setSellerNotes("");
-      await loadDashboard();
+      await loadDashboard("products");
       window.dispatchEvent(new CustomEvent("sr:products-updated"));
     } catch (error) {
       setListingMessage(error instanceof Error ? error.message : "Could not save product");
@@ -741,7 +752,7 @@ export default function AdminPage() {
       setListingMessage(nextStock > 0 ? "Product relisted on the website" : "Product marked as sold and removed from the shop");
     }
     setDataError("");
-    await loadDashboard();
+    await loadDashboard("products");
     window.dispatchEvent(new CustomEvent("sr:products-updated"));
   };
 
@@ -762,7 +773,7 @@ export default function AdminPage() {
     const data = await response.json();
     if (!response.ok) return setDataError(data.error ?? "Could not save purchase price");
     setDataError("");
-    await loadDashboard();
+    await loadDashboard("products");
   };
 
   const openVintedSale = (product: Product) => {
@@ -815,7 +826,7 @@ export default function AdminPage() {
     });
     const data = await response.json();
     if (!response.ok) return setDataError(data.error ?? "Could not change product visibility");
-    await loadDashboard();
+    await loadDashboard("products");
     window.dispatchEvent(new CustomEvent("sr:products-updated"));
   };
 
@@ -824,7 +835,7 @@ export default function AdminPage() {
     const response = await fetch(`/api/products?id=${encodeURIComponent(String(product.id))}`, { method: "DELETE" });
     const data = await response.json();
     if (!response.ok) return setDataError(data.error ?? "Could not delete product");
-    await loadDashboard();
+    await loadDashboard("products");
     window.dispatchEvent(new CustomEvent("sr:products-updated"));
   };
 
@@ -895,7 +906,7 @@ export default function AdminPage() {
               <label className="text-[#aaa] text-[9px] uppercase tracking-wider">To <input type="date" value={exportTo} onChange={(event) => setExportTo(event.target.value)} className="ml-1 bg-[#171717] border border-white/10 px-2 py-2 text-white" /></label>
               <button onClick={() => downloadCsv(toCsv(accountRowList))} className="border border-[#F5C300]/40 text-[#F5C300] px-4 py-2.5 text-[10px] font-black tracking-wider uppercase">Export {accountRowList.length} confirmed to HMRC CSV</button>
               <button onClick={() => void copyForSheets()} className="border border-[#F5C300]/40 text-[#F5C300] px-4 py-2.5 text-[10px] font-black tracking-wider uppercase">Copy {accountRowList.length} for Google Sheets</button>
-              <button onClick={loadDashboard} className="border border-white/10 text-[#888] px-4 py-2.5 text-[10px] font-black tracking-wider uppercase">Refresh</button>
+              <button onClick={() => void loadDashboard()} className="border border-white/10 text-[#888] px-4 py-2.5 text-[10px] font-black tracking-wider uppercase">Refresh</button>
             </div>
             {copyNote && <p className="text-[#F5C300] text-[10px] mb-2">{copyNote}</p>}
             {copyFallback && <textarea readOnly value={copyFallback} onFocus={(event) => event.target.select()} autoFocus className="w-full h-32 mb-4 bg-[#171717] border border-white/10 p-2 text-xs text-white" />}
