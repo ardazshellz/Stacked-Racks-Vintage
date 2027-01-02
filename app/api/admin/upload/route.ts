@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto";
+import { revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
 import sharp from "sharp";
+import { photoTag } from "@/lib/kept-photo";
 import { isAdminRequest } from "@/lib/server/admin-auth";
 import { getSupabaseAdmin } from "@/lib/server/supabase";
 import { sameOrigin } from "@/lib/server/request-security";
@@ -179,6 +181,7 @@ export async function PUT(req: Request) {
     });
     if (uploadError) throw new Error(uploadError.message);
     await supabase.storage.from("product-images").remove([oldPath]);
+    revalidateTag(photoTag(oldPath), { expire: 0 });
     return NextResponse.json({ url: publicUrl(newPath) });
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : "Could not edit image" }, { status: 500 });
@@ -193,5 +196,6 @@ export async function DELETE(req: Request) {
   if (!path) return NextResponse.json({ error: "Invalid image URL" }, { status: 400 });
   const { error } = await getSupabaseAdmin().storage.from("product-images").remove([path]);
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  revalidateTag(photoTag(path), { expire: 0 });
   return NextResponse.json({ deleted: true });
 }
