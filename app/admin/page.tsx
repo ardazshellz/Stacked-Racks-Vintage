@@ -311,6 +311,17 @@ export default function AdminPage() {
     }
   }, []);
 
+  // Orders go stale while the page is open (a website sale, another tab), so opening Purchased stock refreshes them if they are over a minute old.
+  const ordersLoadedAt = useRef(0);
+  useEffect(() => { ordersLoadedAt.current = Date.now(); }, [orders]);
+  useEffect(() => {
+    if (tab !== "purchases" || Date.now() - ordersLoadedAt.current < 60_000) return;
+    void fetch("/api/admin-orders", { cache: "no-store" })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data) => { if (data?.orders) setOrders(data.orders); })
+      .catch(() => undefined);
+  }, [tab]);
+
   useEffect(() => {
     fetch("/api/admin/session", { cache: "no-store" })
       .then((response) => response.json())
