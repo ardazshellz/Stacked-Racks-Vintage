@@ -7,11 +7,12 @@ const CACHE = "public, max-age=31536000, immutable";
 
 /** One exact query per size: extra or repeated parameters would each be a separate cache entry. */
 export function smallPhotoWidth(search: string): string | null {
+  if (search === "?w=600&f=jpg") return "600"; // Email item cards: classic Outlook cannot show WebP.
   return /^\?w=(400|800)$/.exec(search)?.[1] ?? null;
 }
 
 export function smallPhotoPath(parts: string[] | undefined, width: string | null): string | null {
-  if (width !== "400" && width !== "800") return null;
+  if (width !== "400" && width !== "600" && width !== "800") return null;
   if (!parts?.length) return null;
   const path = parts.join("/");
   return productImagePath(PRODUCT_IMAGE_ORIGIN + PRODUCT_IMAGE_PATH + path);
@@ -45,9 +46,9 @@ async function boundedBody(response: Response): Promise<Buffer> {
 
 export async function smallPhotoResponse(
   path: string,
-  width: 400 | 800,
+  width: 400 | 600 | 800,
   fetchImage: typeof fetch,
-  resizeImage: (input: Buffer, width: 400 | 800) => Promise<Buffer>,
+  resizeImage: (input: Buffer, width: 400 | 600 | 800) => Promise<Buffer>,
 ): Promise<Response> {
   if (!productImagePath(PRODUCT_IMAGE_ORIGIN + PRODUCT_IMAGE_PATH + path)) return new Response("Not found", { status: 404 });
   const fallback = "/img/" + path;
@@ -64,7 +65,7 @@ export async function smallPhotoResponse(
     const output = await resizeImage(input, width);
     if (!output.length || output.length > SMALL_PHOTO_MAX_OUTPUT_BYTES) throw new Error("Invalid resized photo size");
     return new Response(new Uint8Array(output), { headers: {
-      "Content-Type": "image/webp",
+      "Content-Type": width === 600 ? "image/jpeg" : "image/webp",
       "Cache-Control": CACHE,
       "CDN-Cache-Control": CACHE,
       "X-Content-Type-Options": "nosniff",

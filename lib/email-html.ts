@@ -1,5 +1,5 @@
 import { productGenderLabel, websiteProductTitle, type Product } from "./products.ts";
-import { cdnImageUrl } from "./image-cdn.ts";
+import { cdnImageUrl, emailCardImageUrl } from "./image-cdn.ts";
 import { productPath } from "./product-url.ts";
 import { calloutParam, type Callout } from "./email-callout.ts";
 import { FREE_SHIPPING_THRESHOLD } from "./shipping.ts";
@@ -136,7 +136,7 @@ function itemCards(items: DropEmailItem[], rack = false) {
   for (let index = 0; index < validItems.length; index += 2) {
     const cards = validItems.slice(index, index + 2).map((item) => {
       const title = websiteProductTitle(item.name);
-      const image = safeHttpsUrl(item.imageUrls?.[0] ? cdnImageUrl(item.imageUrls[0], site) : undefined);
+      const image = safeHttpsUrl(item.imageUrls?.[0] ? emailCardImageUrl(item.imageUrls[0], site) : undefined);
       const imageHtml = image
         ? `<img src="${escapeHtml(image)}" alt="${escapeHtml(title)}" width="260" style="display:block;width:100%;height:auto;border:0">`
         : "";
