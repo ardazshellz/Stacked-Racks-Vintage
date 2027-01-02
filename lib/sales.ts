@@ -50,6 +50,9 @@ export function orderPurchaseCost(order: SaleOrder, products: CostProduct[]) {
     .reduce((sum, product) => sum + Number(product.costPrice || 0), 0);
 }
 
+// Shared: building an Intl.DateTimeFormat costs far more than using one.
+const ukDay = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London", year: "numeric", month: "2-digit", day: "2-digit" });
+
 // UK tax year runs 6 April to 5 April: 3 Oct 2026 is in "2026-27", 5 Apr 2026 in "2025-26".
 export function taxYear(date: string) {
   let text = String(date ?? "");
@@ -57,7 +60,7 @@ export function taxYear(date: string) {
     // Timestamps are read in UK time, so 00:30 BST on 6 April counts as the new tax year.
     const parsed = new Date(text);
     if (Number.isNaN(parsed.getTime())) return "";
-    text = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London", year: "numeric", month: "2-digit", day: "2-digit" }).format(parsed);
+    text = ukDay.format(parsed);
   }
   const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(text);
   if (!match) return "";

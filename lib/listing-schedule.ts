@@ -17,8 +17,12 @@ export interface ProductSettings {
   quietDrops: string[];
 }
 
+// Shared: building an Intl.DateTimeFormat costs far more than using one.
+const ukDay = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London", year: "numeric", month: "2-digit", day: "2-digit" });
+const ukHour = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", hour: "2-digit", hourCycle: "h23" });
+
 export function ukDate(value: Date | string = new Date()): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(value));
+  return ukDay.format(new Date(value));
 }
 export function defaultScheduleConfig(): ScheduleConfig {
   return { batchSize: 5, everyDays: 3, startAt: ukDate(), releaseHour: 18 };
@@ -60,9 +64,9 @@ export function parseProductSettings(value: unknown): ProductSettings {
 // hour; the missing spring 01:00 becomes 02:00. Calendar days never drift at DST.
 export function releaseAt(date: string, hour: number): string {
   const utc = Date.parse(`${date}T${String(hour).padStart(2, "0")}:00:00Z`);
-  const localHour = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", hour: "2-digit", hourCycle: "h23" }).format(utc));
+  const localHour = Number(ukHour.format(utc));
   const candidate = utc - ((localHour - hour + 24) % 24) * 3600000;
-  const candidateHour = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", hour: "2-digit", hourCycle: "h23" }).format(candidate));
+  const candidateHour = Number(ukHour.format(candidate));
   return new Date(candidateHour === hour ? candidate : utc).toISOString();
 }
 /** A UK wall-clock date and "HH:MM" time as an ISO release time. */
