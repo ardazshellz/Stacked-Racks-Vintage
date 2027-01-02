@@ -506,12 +506,19 @@ export default function AdminPage() {
 
   const uploadPhotos = async (files: FileList | null) => {
     if (!files?.length) return;
+    const chosen = Array.from(files).slice(0, 6 - (form.imageUrls?.length ?? 0));
     setUploading(true);
-    setListingMessage("");
+    setListingMessage(`Uploading 1 of ${chosen.length}…`);
+    // Indexed by choice order, because the first photo is the cover.
+    const urls: string[] = [];
+    const running = new Set<Promise<void>>();
+    let done = 0;
+    let failure: unknown;
     try {
-      const urls: string[] = [];
-      for (const file of Array.from(files).slice(0, 6 - (form.imageUrls?.length ?? 0))) {
-        setListingMessage(`Optimising ${file.name}…`);
+      for (const [index, file] of chosen.entries()) {
+        if (running.size === 3) await Promise.race(running);
+        if (failure) break;
+        // Prepared here, one at a time, to limit phone memory. Only the uploads overlap.
         let preparedFile: File;
         try {
           preparedFile = await optimisePhotoForUpload(file);
@@ -522,22 +529,32 @@ export default function AdminPage() {
         if (preparedFile.size > SAFE_UPLOAD_BYTES) {
           throw new Error(`${file.name} is still too large after preparing. Please crop it slightly and try again.`);
         }
+        if (failure) break;
 
-        setListingMessage(`Uploading ${file.name}…`);
-        const uploadBody = new FormData();
-        uploadBody.append("file", preparedFile);
-        const response = await fetch("/api/admin/upload", { method: "POST", body: uploadBody });
-        const uploaded = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(uploaded.error ?? `Could not upload ${file.name}`);
-        urls.push(uploaded.url);
+        const upload: Promise<void> = (async () => {
+          const uploadBody = new FormData();
+          uploadBody.append("file", preparedFile);
+          const response = await fetch("/api/admin/upload", { method: "POST", body: uploadBody });
+          const uploaded = await response.json().catch(() => ({}));
+          if (!response.ok) throw new Error(uploaded.error ?? `Could not upload ${file.name}`);
+          urls[index] = uploaded.url;
+          done += 1;
+          if (!failure && done < chosen.length) setListingMessage(`Uploading ${done + 1} of ${chosen.length}…`);
+        })()
+          .catch((error) => { failure ??= error; })
+          .finally(() => running.delete(upload));
+        running.add(upload);
       }
-      setForm((current) => ({ ...current, imageUrls: [...(current.imageUrls ?? []), ...urls] }));
-      setListingMessage(`${urls.length} photo${urls.length === 1 ? "" : "s"} uploaded`);
     } catch (error) {
-      setListingMessage(error instanceof Error ? error.message : "Photo upload failed");
-    } finally {
-      setUploading(false);
+      failure ??= error;
     }
+    await Promise.all(running); // none of these reject, so this waits for every upload
+
+    const added = urls.filter(Boolean); // keeps choice order, drops failed or unstarted slots
+    setForm((current) => ({ ...current, imageUrls: [...(current.imageUrls ?? []), ...added] }));
+    if (failure) setListingMessage(failure instanceof Error ? failure.message : "Photo upload failed");
+    else setListingMessage(`${added.length} photo${added.length === 1 ? "" : "s"} uploaded`);
+    setUploading(false);
   };
 
   const replaceEditedPhoto = (oldUrl: string, newUrl: string) => {
