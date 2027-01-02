@@ -5,6 +5,7 @@ import type { Product } from "@/lib/products";
 import { taxYear } from "@/lib/sales";
 import { uploadAdminPhoto } from "@/lib/photo-upload";
 import { bundleSold } from "@/lib/batch-stock";
+import { smallImageUrl } from "@/lib/image-cdn";
 
 type Purchase = { id: string; source: "vinted" | "fleek" | "other"; external_id: string | null; title: string; seller: string; purchased_at: string; price: number; quantity: number; photo_url: string; personal: boolean; notes: string; invoice_path: string };
 
@@ -125,7 +126,7 @@ export default function PurchasedStock({ products, onProductsChanged }: { produc
             <label className="relative block w-[4.5rem] h-[4.5rem] bg-[#171717] border border-white/10 cursor-pointer overflow-hidden" title={purchase.photo_url ? "Change photo" : "Add photo"}>
               {purchase.photo_url
                 // eslint-disable-next-line @next/next/no-img-element -- small admin thumbnail from storage
-                ? <img src={purchase.photo_url} alt={purchase.title} className="w-full h-full object-cover" />
+                ? <img loading="lazy" src={smallImageUrl(purchase.photo_url, 400)} alt={purchase.title} className="w-full h-full object-cover" />
                 : <span className="absolute inset-0 grid place-items-center text-[#666] text-[9px] uppercase text-center px-1">{busyId === purchase.id ? "Uploading…" : "Add photo"}</span>}
               <input type="file" accept="image/*" className="sr-only" disabled={busyId === purchase.id} onChange={(event) => void addPhoto(purchase, event.target.files?.[0])} />
             </label>

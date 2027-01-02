@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { campaignHtml, dropEmailHtml, type BestSeller, type DropEmailItem } from "@/lib/email-html";
 import { isNew, productMatchesGender, productSizeLabel, type Product } from "@/lib/products";
 import { normalizePromotionCode } from "@/lib/promotions";
+import { smallImageUrl } from "@/lib/image-cdn";
 
 type Subscriber = { email: string; discount_code: string; consent_source: string; consented_at: string; unsubscribed_at: string | null; discount_redeemed_at: string | null };
 type Promotion = { code: string; percent_off: number; description: string; active: boolean; expires_at: string | null; max_redemptions: number | null; redemption_count: number };
@@ -261,7 +262,7 @@ export default function EmailMarketing() {
             const id = String(item.id);
             const order = selectedItemIds.indexOf(id) + 1;
             return <button key={id} type="button" onClick={() => toggleItem(id)} disabled={!order && selectedItemIds.length >= 12} aria-pressed={Boolean(order)} aria-label={`${order ? `Remove ${item.name}, selected ${order}` : `Add ${item.name}`} from email`} className={`relative min-w-0 text-left border p-1 disabled:opacity-40 ${order ? "border-[#E8500A] bg-[#E8500A]/10" : "border-white/10 hover:border-white/30"}`}>
-              <span className="relative block aspect-[4/5] bg-[#222] overflow-hidden">{item.imageUrls?.[0] ? <img src={item.imageUrls[0]} alt="" className="w-full h-full object-cover" /> : <span className="flex h-full items-center justify-center text-[#666] text-[9px]">No photo</span>}{order > 0 && <span className="absolute top-0.5 left-0.5 flex items-center justify-center w-5 h-5 rounded-full bg-[#E8500A] text-white text-[10px] font-black ring-1 ring-black/40">{order}</span>}</span>
+              <span className="relative block aspect-[4/5] bg-[#222] overflow-hidden">{item.imageUrls?.[0] ? <img loading="lazy" src={smallImageUrl(item.imageUrls[0], 400)} alt="" className="w-full h-full object-cover" /> : <span className="flex h-full items-center justify-center text-[#666] text-[9px]">No photo</span>}{order > 0 && <span className="absolute top-0.5 left-0.5 flex items-center justify-center w-5 h-5 rounded-full bg-[#E8500A] text-white text-[10px] font-black ring-1 ring-black/40">{order}</span>}</span>
               <span className="text-[10px] leading-tight font-bold mt-1 line-clamp-2 break-words">{item.name}</span><span className="block truncate text-[9px] leading-tight text-[#999] mt-0.5" title={`${productSizeLabel(item)} · £${item.price.toFixed(2)}`}>{productSizeLabel(item)} · £{item.price.toFixed(2)}</span>
             </button>;
           })}{!visibleItems.length && <p className="col-span-full text-[#777] text-xs py-5 text-center">No items match this filter.</p>}</div>}

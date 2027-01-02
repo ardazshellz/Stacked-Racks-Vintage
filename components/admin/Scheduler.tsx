@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { releaseAtTime, ukDate } from "@/lib/listing-schedule";
 import { CATEGORIES, GENDERS, productSizeLabel, type Product } from "@/lib/products";
+import { smallImageUrl } from "@/lib/image-cdn";
 
 export const GRID = "grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-1.5";
 const dropDate = (at: string) => new Date(at).toLocaleString("en-GB", { timeZone: "Europe/London", weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
@@ -12,7 +13,7 @@ export function Tile({ product, onClick, label, note, pick }: { product: Product
   return <button type="button" onClick={onClick} aria-label={`${label}: ${product.name}`} aria-pressed={pick === undefined ? undefined : pick > 0} title={label} className={`relative min-w-0 text-left border p-1 ${pick ? "border-[#F5C300] bg-[#F5C300]/10" : "border-white/10 hover:border-[#F5C300]"}`}>
     {!!pick && <span className="absolute top-2 left-2 z-10 flex h-6 min-w-6 items-center justify-center rounded-full bg-[#F5C300] px-1 text-[11px] font-black text-black">{pick}</span>}
     {/* eslint-disable-next-line @next/next/no-img-element */}
-    <span className="block aspect-[3/4] bg-[#222] overflow-hidden">{product.imageUrls?.[0] ? <img src={product.imageUrls[0]} alt="" loading="lazy" className="w-full h-full object-cover" /> : <span className="flex h-full items-center justify-center text-[#666] text-[9px]">No photo</span>}</span>
+    <span className="block aspect-[3/4] bg-[#222] overflow-hidden">{product.imageUrls?.[0] ? <img loading="lazy" src={smallImageUrl(product.imageUrls[0], 400)} alt="" className="w-full h-full object-cover" /> : <span className="flex h-full items-center justify-center text-[#666] text-[9px]">No photo</span>}</span>
     <span className="text-[10px] leading-tight font-bold mt-1 line-clamp-2 break-words">{product.name}</span>
     <span className="block truncate text-[9px] leading-tight text-[#999] mt-0.5">{productSizeLabel(product)} · £{product.price.toFixed(2)}</span>
     {note && <span className="block text-[9px] text-[#E8500A] mt-0.5">{note}</span>}
@@ -183,7 +184,7 @@ export default function Scheduler({ mode = "plan", products, hiddenProductIds, s
       <ol className="mt-3 space-y-1.5">{chosen.map((product, index) => <li key={String(product.id)} className="flex min-w-0 items-center gap-2 border border-white/10 p-1.5">
         <span className="w-5 shrink-0 text-center text-xs font-black text-[#F5C300]">{index + 1}</span>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <span className="h-12 w-9 shrink-0 overflow-hidden bg-[#222]">{product.imageUrls?.[0] && <img src={product.imageUrls[0]} alt="" loading="lazy" className="h-full w-full object-cover" />}</span>
+        <span className="h-12 w-9 shrink-0 overflow-hidden bg-[#222]">{product.imageUrls?.[0] && <img loading="lazy" src={smallImageUrl(product.imageUrls[0], 400)} alt="" className="h-full w-full object-cover" />}</span>
         <span className="min-w-0 flex-1"><span className="block truncate text-xs font-bold">{product.name}</span><span className="block truncate text-[10px] text-[#999]">{productSizeLabel(product)} · £{product.price.toFixed(2)}</span></span>
         <button type="button" onClick={() => toggle(product)} aria-label={`Take ${product.name} out of this drop`} className="shrink-0 px-2 py-1 text-[10px] font-black text-[#E8500A]">Remove</button>
       </li>)}</ol>
