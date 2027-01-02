@@ -53,6 +53,10 @@ export default function OnTheRail({ products, onSelect }: { products: Product[];
   const [showBack, setShowBack] = useState(false);
   // The facing piece opens on a second click, so a quick double click while browsing doesn't jump to it.
   const [armed, setArmed] = useState(false);
+  // A back face is only mounted once its piece has faced you (the CSS mask downloads it at once),
+  // and stays mounted so the turn back to the front still has something to show.
+  const [faced, setFaced] = useState(() => new Set<number>());
+  const face = (i: number) => setFaced((s) => (s.has(i) ? s : new Set(s).add(i)));
   const count = rail.length;
 
   const slot = () => (scroller.current?.firstElementChild?.firstElementChild as HTMLElement | null)?.offsetWidth ?? 1;
@@ -84,7 +88,7 @@ export default function OnTheRail({ products, onSelect }: { products: Product[];
           aria-label="Clothes rail. Use the arrow keys to move along it."
           onScroll={(e) => {
             const next = Math.max(0, Math.min(count - 1, Math.round(e.currentTarget.scrollLeft / slot())));
-            if (next !== active) { setActive(next); setShowBack(false); setArmed(false); }
+            if (next !== active) { setActive(next); face(next); setShowBack(false); setArmed(false); }
           }}
           className="scrollbar-none snap-x snap-mandatory overflow-x-auto overflow-y-hidden focus-visible:outline-offset-[-4px]"
         >
@@ -120,7 +124,7 @@ export default function OnTheRail({ products, onSelect }: { products: Product[];
                               <Image src={front} alt="" fill sizes="270px" className="object-contain object-top" style={{ filter: "brightness(.25)" }} />
                             </span>
                           ))}
-                          <Face src={back} dim={dim} back />
+                          {faced.has(i) && <Face src={back} dim={dim} back />}
                         </span>
                       </span>
                     </span>
@@ -163,7 +167,7 @@ export default function OnTheRail({ products, onSelect }: { products: Product[];
         </div>
         <div className="mt-6 flex h-11 items-center justify-center gap-6">
           {hasBack && (
-            <button type="button" onClick={() => setShowBack(!showBack)} aria-pressed={showBack}
+            <button type="button" onClick={() => { face(active); setShowBack(!showBack); }} aria-pressed={showBack}
               className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[#F5C300]/60 px-5 text-xs font-black tracking-[0.14em] text-[#F5C300] transition-colors hover:bg-[#F5C300] hover:text-black">
               <span aria-hidden="true">↻</span>{showBack ? "SEE FRONT" : "SEE BACK"}
             </button>
