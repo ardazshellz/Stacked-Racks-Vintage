@@ -8,6 +8,7 @@ const playfairDisplay = Playfair_Display({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700", "800", "900"],
   display: "swap",
+  preload: false, // used only below the fold, in pop-ups and on legal/contact pages
 });
 
 const bigShoulders = Big_Shoulders({
