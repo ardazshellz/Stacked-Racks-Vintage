@@ -45,18 +45,20 @@ function genderAsked(words: string[]): ProductGender | undefined {
   if (words.some((w) => /^(?:kids?|childrens?|youths?)$/.test(w))) return "Kids";
 }
 
-export function productMatchesSearch(product: Product, query: string): boolean {
+// One keystroke filters every product, often twice, so the query is parsed once and each product's
+// words are prepared once. Products are read-only: a changed product arrives as a new object.
+let lastQuery: { query: string; typed: number; gender?: ProductGender; words: string[] } | undefined;
+const preparedWords = new WeakMap<Product, Partial<Record<ProductGender | "any", string[]>>>();
+
+function parseQuery(query: string) {
+  if (lastQuery?.query === query) return lastQuery;
   const typed = normalise(query).split(" ").filter((word) => word && !FILLER.has(word))
     .flatMap((word) => (BRAND_ALIASES[word] ?? word).split(" "));
-  if (!typed.length) return true;
-
-  // "Women's medium" must use the women's size of a piece that fits both.
-  const gender = genderAsked(typed);
-  if (gender && !productMatchesGender(product, gender)) return false;
   const words = typed.filter((word) => genderAsked([word]) === undefined);
-  // A plain "medium" means an adult medium; youth sizes need "kids" or "youth".
-  if (!gender && product.gender === "Kids" && words.some((word) => ADULT_SIZE.test(word))) return false;
+  return (lastQuery = { query, typed: typed.length, gender: genderAsked(typed), words });
+}
 
+function listingWords(product: Product, gender?: ProductGender): string[] {
   // "Tagged L" is what the label says, not the size it fits.
   const shownSize = gender && product.secondaryGender ? "" : normalise((product.displaySize ?? "").replace(/\(tagged[^)]*\)/i, ""));
   const title = normalise(websiteProductTitle(product.name));
@@ -78,6 +80,22 @@ export function productMatchesSearch(product: Product, query: string): boolean {
   ].filter(Boolean).join(" ")).split(" ");
   // Jeans say "W32", buyers type "32".
   for (const word of [...listing]) if (/^w\d{2}$/.test(word)) listing.push(word.slice(1), "waist");
+
+  return listing;
+}
+
+export function productMatchesSearch(product: Product, query: string): boolean {
+  const { typed, gender, words } = parseQuery(query);
+  if (!typed) return true;
+
+  // "Women's medium" must use the women's size of a piece that fits both.
+  if (gender && !productMatchesGender(product, gender)) return false;
+  // A plain "medium" means an adult medium; youth sizes need "kids" or "youth".
+  if (!gender && product.gender === "Kids" && words.some((word) => ADULT_SIZE.test(word))) return false;
+
+  let byGender = preparedWords.get(product);
+  if (!byGender) preparedWords.set(product, (byGender = {}));
+  const listing = (byGender[gender ?? "any"] ??= listingWords(product, gender));
 
   // Two letters or fewer, and numbers, must match a whole word: "S" is a size, not any word with an s in it.
   // Longer words match the start of a word, so results appear while typing, and a plural finds the singular.
