@@ -8,6 +8,9 @@ const nextConfig: NextConfig = {
     // A custom loader skips Vercel's optimiser and points product photos at bounded WebP copies (lib/image-cdn.ts).
     loader: "custom",
     loaderFile: "./lib/image-cdn.ts",
+    // The loader only makes 400 and 800 px copies; listing more widths repeats the same two links in every srcset.
+    imageSizes: [400],
+    deviceSizes: [800],
     remotePatterns: [
       {
         protocol: "https",
