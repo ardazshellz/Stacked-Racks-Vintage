@@ -11,10 +11,10 @@ async function load<T>(url: string, pick: (data: unknown) => T | null): Promise<
   }
 }
 
-/** A failed database read comes back as an empty list with databaseReady: false; that is not "everything sold". */
-export const loadProducts = () => load<Product[]>("/api/products", (data) => {
-  const reply = data as { products?: Product[]; databaseReady?: boolean } | null;
-  return reply?.databaseReady !== false && Array.isArray(reply?.products) ? reply.products : null;
+/** The small list home and shop start with. An empty one means everything sold; a failed read is not a good reply. */
+export const loadProducts = () => load<Product[]>("/api/listing", (data) => {
+  const products = (data as { products?: Product[] } | null)?.products;
+  return Array.isArray(products) ? products : null;
 });
 
 export const loadMenu = () => load<NavItem[]>("/api/menu", (data) => (Array.isArray(data) ? data : null));

@@ -35,8 +35,7 @@ test("a download that breaks off halfway changes nothing", async () => {
 });
 
 test("a database failure is not read as an empty shop or menu", async () => {
-  reply = { body: JSON.stringify({ products: [], databaseReady: false }) };
+  reply = { status: 503, body: JSON.stringify({ error: "Unavailable" }) };
   assert.equal(await loadProducts(), null);
-  reply = { status: 503, body: JSON.stringify({ error: "Menu unavailable" }) };
   assert.equal(await loadMenu(), null);
 });

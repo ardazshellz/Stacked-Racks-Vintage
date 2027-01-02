@@ -105,7 +105,7 @@ export interface ProductRow {
   price: number | string;
   category: string;
   badge: Product["badge"];
-  rare_badge: Product["rareBadge"] | null;
+  rare_badge?: Product["rareBadge"] | null;
   stock: number;
   condition: Product["condition"];
   era: Product["era"];
@@ -114,8 +114,8 @@ export interface ProductRow {
   description: string;
   editorial_story: string | null;
   image_urls: string[] | null;
-  vinted_title: string | null;
-  vinted_description: string | null;
+  vinted_title?: string | null;
+  vinted_description?: string | null;
   reserved_until?: string | null;
   reservation_token?: string | null;
 }
