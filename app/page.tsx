@@ -1,5 +1,5 @@
 import HomePageClient from "@/components/HomePageClient";
-import { getListingProducts } from "@/lib/server/catalog";
+import { getListingProducts } from "@/lib/server/listing";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };

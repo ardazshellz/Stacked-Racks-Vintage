@@ -1,5 +1,5 @@
 import ShopPageClient from "@/components/ShopPageClient";
-import { getListingProducts } from "@/lib/server/catalog";
+import { getListingProducts } from "@/lib/server/listing";
 
 export const dynamic = "force-dynamic";
 
