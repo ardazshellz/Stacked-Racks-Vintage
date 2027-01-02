@@ -1,5 +1,6 @@
 import { productGenderLabel, websiteProductTitle, type Product } from "./products.ts";
 import { cdnImageUrl } from "./image-cdn.ts";
+import { productPath } from "./product-url.ts";
 import { calloutParam, type Callout } from "./email-callout.ts";
 import { FREE_SHIPPING_THRESHOLD } from "./shipping.ts";
 
@@ -139,7 +140,7 @@ function itemCards(items: DropEmailItem[], rack = false) {
       const imageHtml = image
         ? `<img src="${escapeHtml(image)}" alt="${escapeHtml(title)}" width="260" style="display:block;width:100%;height:auto;border:0">`
         : "";
-      const itemUrl = `${site}/products/${item.id}/`;
+      const itemUrl = `${site}${productPath(item)}`;
       const price = gbp(item.price);
       const gender = item.gender ? productGenderLabel(item as Product).toUpperCase() : "";
       const genderHtml = gender ? `<span style="display:inline-block;border:1px solid ${orange};color:${orange};font-family:Arial,sans-serif;font-size:9px;font-weight:bold;letter-spacing:1.2px;padding:4px 5px">${escapeHtml(gender)}</span>` : "";
@@ -186,7 +187,7 @@ export type BestSeller = {
 
 function bestSellerSection(best: BestSeller) {
   const title = websiteProductTitle(best.item.name);
-  const itemUrl = `${site}/products/${best.item.id}/`;
+  const itemUrl = `${site}${productPath(best.item)}`;
   const photo = best.item.imageUrls?.[best.photo - 1] ?? best.item.imageUrls?.[0];
   const arrows = best.callouts?.length ? `${site}/email/callout?p=${encodeURIComponent(String(best.item.id))}&n=${best.photo}&c=${encodeURIComponent(calloutParam(best.callouts))}` : null;
   const image = arrows ?? safeHttpsUrl(photo ? cdnImageUrl(photo, site) : undefined);

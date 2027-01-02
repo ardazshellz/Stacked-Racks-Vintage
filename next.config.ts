@@ -16,6 +16,10 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  // Emails sent before Jan 2027 linked /products/<id>, which has no page. The item page sends any slug on to the real one.
+  async redirects() {
+    return [{ source: "/products/:id", destination: "/products/:id/item", permanent: false }];
+  },
   async headers() {
     const contentSecurityPolicy = [
       "default-src 'self'",
