@@ -13,6 +13,7 @@ import CustomerReviews from "@/components/CustomerReviews";
 import { SECTIONS } from "@/components/SectionBoxes";
 import ShopFilterBar from "@/components/ShopFilterBar";
 import { filterProducts, filtersFromParams, filtersToParams, NO_FILTERS, shopTitle, type ShopFilters } from "@/lib/shop-filters";
+import { buildNavItems } from "@/lib/nav-items";
 import { productMatchesSearch } from "@/lib/product-search";
 
 // ─── Shop content ─────────────────────────────────────────────────────────────
@@ -23,8 +24,7 @@ function ShopContent({ initialProducts }: { initialProducts: Product[] }) {
   const paramItem = searchParams.get("item");
   const paramQ = searchParams.get("q") ?? "";
 
-  const liveProducts = useProducts();
-  const products = liveProducts.length ? liveProducts : initialProducts;
+  const products = useProducts(initialProducts);
 
   // The address holds the filters, so links, sharing and the back button keep them.
   const filters = filtersFromParams(searchParams, products);
@@ -48,7 +48,7 @@ function ShopContent({ initialProducts }: { initialProducts: Product[] }) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       if (found) setSelectedProduct(found);
     }
-    // `products` is intentionally omitted because the hook returns a merged array each render.
+    // `products` is intentionally omitted because a refreshed list must not reopen the item.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [paramItem]);
 
@@ -61,7 +61,7 @@ function ShopContent({ initialProducts }: { initialProducts: Product[] }) {
 
   return (
     <div className="min-h-screen bg-[#0a0a0a]">
-      <Navbar products={products} />
+      <Navbar items={buildNavItems(products)} />
 
       {/* Page header: section photo (like the homepage box), then the tabs and filters. */}
       {section && (

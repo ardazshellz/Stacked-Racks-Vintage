@@ -5,6 +5,7 @@ import CollectionProductGrid from "@/components/CollectionProductGrid";
 import Footer from "@/components/Footer";
 import Navbar from "@/components/Navbar";
 import { collectionPath, collectionProducts, collections, getCollection } from "@/lib/collections";
+import { buildNavItems } from "@/lib/nav-items";
 import { productPath } from "@/lib/product-url";
 import { getPublicProducts } from "@/lib/server/catalog";
 
@@ -30,7 +31,7 @@ export default async function CollectionPage({ params }: Props) {
   ] };
   const itemList = { "@context": "https://schema.org", "@type": "ItemList", name: collection.title, numberOfItems: products.length, itemListElement: products.map((product, index) => ({ "@type": "ListItem", position: index + 1, name: product.name, url: `${baseUrl}${productPath(product)}` })) };
   return <main className="min-h-screen min-w-0 overflow-x-clip bg-[#0a0a0a] text-white">
-    <Navbar products={catalogue} />
+    <Navbar items={buildNavItems(catalogue)} />
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify([breadcrumb, itemList]).replace(/</g, "\\u003c") }} />
     <div className="mx-auto max-w-7xl px-4 pb-14 pt-32 sm:px-6 lg:px-8">
       <nav aria-label="Breadcrumb" className="mb-7 text-sm text-[#b5b0a8]"><Link href="/shop" className="hover:text-white">Shop</Link><span className="mx-2">/</span><span aria-current="page">{collection.title}</span></nav>

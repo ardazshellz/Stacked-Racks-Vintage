@@ -1,63 +1,24 @@
 "use client";
 
-import { useState, useRef, type FormEvent } from "react";
+import { useEffect, useState, useRef, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { productMatchesGender, type Product, type ProductGender } from "@/lib/products";
-import { facetOptions, facetValueLabel, filterProducts, filtersToParams, NO_FILTERS, shopTabs, sizeOptions, type ShopFilters } from "@/lib/shop-filters";
-import { WOMENS_UK_SIZES } from "@/lib/sizing";
-import { useProducts } from "@/hooks/useProducts";
+import { buildNavItems, type NavItem } from "@/lib/nav-items";
 import CartLink from "./CartLink";
 
-interface DropdownGroup {
-  heading: string;
-  items: { label: string; href: string }[];
-}
-
-interface NavItem {
-  label: string;
-  href: string;
-  groups: DropdownGroup[];
-}
-
-/** Only links that lead to something in stock. */
-function buildNavItems(products: Product[]): NavItem[] {
-  const stock = products.filter((p) => p.stock > 0);
-  const link = (picked: Partial<ShopFilters>) => `/shop?${filtersToParams({ ...NO_FILTERS, ...picked })}`;
-  const brands = (from: Product[], picked: Partial<ShopFilters>) =>
-    ({ heading: "Brand", items: facetOptions(from, "brand").slice(0, 12).map((b) => ({ label: b, href: link({ ...picked, brand: [b] }) })) });
-  const department = (label: string, gender: ProductGender): NavItem => {
-    const picked = { gender: [gender] };
-    return {
-      label,
-      href: link(picked),
-      groups: [
-        { heading: "Type", items: shopTabs(stock, { ...NO_FILTERS, ...picked }).types.map((t) => ({ label: t.label, href: link({ ...picked, tab: t.value }) })) },
-        { heading: "Fits", items: sizeOptions(stock, gender).map((s) => ({ label: gender === "Womens" && WOMENS_UK_SIZES[s] ? `${s} (UK ${WOMENS_UK_SIZES[s]})` : s, href: link({ ...picked, size: [s] }) })) },
-        brands(stock.filter((p) => productMatchesGender(p, gender)), picked),
-      ],
-    };
-  };
-  const collection = (label: string, tab: string): NavItem => {
-    const from = filterProducts(stock, { ...NO_FILTERS, tab });
-    return {
-      label,
-      href: link({ tab }),
-      groups: [
-        { heading: "Browse", items: [{ label: `All ${label}`, href: link({ tab }) }, ...facetOptions(from, "gender").map((g) => ({ label: facetValueLabel("gender", g), href: link({ tab, gender: [g] }) }))] },
-        brands(from, { tab }),
-      ],
-    };
-  };
-  return [collection("New In", "new"), department("Men's", "Mens"), department("Women's", "Womens"), department("Kids", "Kids"), collection("Marquee", "marquee")]
-    .map((item) => ({ ...item, groups: item.groups.filter((g) => g.items.length > 0) }))
-    .filter((item) => item.label !== "Kids" || item.groups.length > 0);
-}
-
-export default function Navbar({ products: suppliedProducts }: { products?: Product[] }) {
-  const fetchedProducts = useProducts();
-  const products = suppliedProducts ?? fetchedProducts;
-  const navItems = buildNavItems(products);
+/** Pass `items` when the page already has the catalogue; otherwise the menu fetches just its own links. */
+export default function Navbar({ items }: { items?: NavItem[] }) {
+  const [fetchedItems, setFetchedItems] = useState<NavItem[]>(() => (items ? [] : buildNavItems([])));
+  const navItems = items ?? fetchedItems;
+  const needsItems = !items;
+  useEffect(() => {
+    if (!needsItems) return;
+    let active = true;
+    fetch("/api/menu", { cache: "no-store" })
+      .then(async (response) => { if (response.ok) { const loaded = await response.json(); if (active) setFetchedItems(loaded); } })
+      .catch(() => { /* Keep the plain section links. */ });
+    return () => { active = false; };
+  }, [needsItems]);
 
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);

@@ -15,6 +15,7 @@ import ProductModal from "@/components/ProductModal";
 import ShopFilterBar from "@/components/ShopFilterBar";
 import Footer from "@/components/Footer";
 import { useRouter } from "next/navigation";
+import { buildNavItems } from "@/lib/nav-items";
 import { productMatchesSearch } from "@/lib/product-search";
 import { filterProducts, NO_FILTERS, shopTitle, type ShopFilters } from "@/lib/shop-filters";
 import { EUROPE_POSTAGE, WORLD_POSTAGE } from "@/lib/shipping";
@@ -121,15 +122,14 @@ export default function HomePageClient({ initialProducts }: { initialProducts: P
     }
   }, []);
 
-  const liveProducts = useProducts();
-  const products = liveProducts.length ? liveProducts : initialProducts;
+  const products = useProducts(initialProducts);
   const filtered = filterProducts(products, filters).filter((p) => productMatchesSearch(p, searchQuery));
 
   const clearFilters = () => { setFilters(NO_FILTERS); setSearchQuery(""); };
 
   return (
     <main className="min-h-screen bg-[#0a0a0a]">
-      <Navbar products={products} />
+      <Navbar items={buildNavItems(products)} />
 
       {/* Order status banners */}
       {orderStatus === "success" && (

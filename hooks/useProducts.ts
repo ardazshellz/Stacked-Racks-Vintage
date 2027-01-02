@@ -3,10 +3,12 @@
 import { useState, useEffect } from "react";
 import type { Product } from "@/lib/products";
 
-export function useProducts(): Product[] {
-  const [databaseProducts, setDatabaseProducts] = useState<Product[]>([]);
-  const [hiddenProductIds, setHiddenProductIds] = useState<string[]>([]);
-  const [deletedProductIds, setDeletedProductIds] = useState<string[]>([]);
+// Server lists already shown once. Seeing one again means the router restored an old page (Back/Forward).
+const shownLists = new WeakSet<Product[]>();
+
+/** The server's list, replaced by a fresh download only when that list is empty or may be out of date. */
+export function useProducts(initialProducts: Product[]): Product[] {
+  const [live, setLive] = useState<{ replaces: Product[]; products: Product[] } | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -14,30 +16,24 @@ export function useProducts(): Product[] {
       try {
         const response = await fetch("/api/products", { cache: "no-store" });
         const data = await response.json();
-        if (active && response.ok) {
-          setDatabaseProducts(data.products ?? []);
-          setHiddenProductIds(data.hiddenProductIds ?? []);
-          setDeletedProductIds(data.deletedProductIds ?? []);
-        }
+        if (active && response.ok) setLive({ replaces: initialProducts, products: data.products ?? [] });
       } catch {
-        if (active) setDatabaseProducts([]);
+        if (active) setLive(null);
       }
     };
-    void refresh();
+    // The browser can also bring back a whole frozen page, where sold one-offs would linger.
+    const onPageShow = (event: PageTransitionEvent) => { if (event.persisted) void refresh(); };
+    if (!initialProducts.length || shownLists.has(initialProducts)) void refresh();
+    shownLists.add(initialProducts);
     window.addEventListener("sr:products-updated", refresh);
+    window.addEventListener("pageshow", onPageShow);
     return () => {
       active = false;
       window.removeEventListener("sr:products-updated", refresh);
+      window.removeEventListener("pageshow", onPageShow);
     };
-  }, []);
+  }, [initialProducts]);
 
-  const seen = new Set<string>();
-  const unavailable = new Set([...hiddenProductIds, ...deletedProductIds]);
-  return databaseProducts.filter((product) => {
-    const id = String(product.id);
-    if (unavailable.has(id)) return false;
-    if (seen.has(id)) return false;
-    seen.add(id);
-    return true;
-  });
+  // A newer server list beats an older download.
+  return live?.replaces === initialProducts && live.products.length ? live.products : initialProducts;
 }
