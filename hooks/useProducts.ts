@@ -14,7 +14,7 @@ export function useProducts(initialProducts: Product[]): Product[] {
     let active = true;
     const refresh = async () => {
       try {
-        const response = await fetch("/api/products", { cache: "no-store" });
+        const response = await fetch("/api/listing", { cache: "no-store" });
         const data = await response.json();
         if (active && response.ok) setLive({ replaces: initialProducts, products: data.products ?? [] });
       } catch {
