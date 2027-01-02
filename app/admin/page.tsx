@@ -1107,7 +1107,7 @@ export default function AdminPage() {
         {tab === "planner" && <Scheduler products={products} hiddenProductIds={hiddenProductIds} scheduledReleases={scheduledReleases} quietDrops={quietDrops} now={scheduleNow} busy={scheduleBusy || saving} message={scheduleMessage} updateSchedule={updateSchedule} onEdit={(product) => { editProduct(product); setTab("listings"); }} />}
         {tab === "drafts" && <Scheduler mode="browse" products={products} hiddenProductIds={hiddenProductIds} scheduledReleases={scheduledReleases} quietDrops={quietDrops} now={scheduleNow} busy={scheduleBusy || saving} message={scheduleMessage} updateSchedule={updateSchedule} onEdit={(product) => { editProduct(product); setTab("listings"); }} />}
         {tab === "website" && <WebsiteSalesTab orders={orders} products={products} abandoned={abandoned} onStatus={(order, status) => void updateOrder(order as OrderRow, status)} />}
-        {tab === "purchases" && <PurchasedStock products={products} onProductsChanged={() => void loadDashboard()} />}
+        {tab === "purchases" && <PurchasedStock products={products} orders={orders} onProductsChanged={() => void loadDashboard()} />}
         {tab === "email" && <EmailMarketing />}
         {tab === "analytics" && <AnalyticsDashboard />}
       </div>
