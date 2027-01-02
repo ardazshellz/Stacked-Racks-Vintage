@@ -10,6 +10,7 @@ import {
   getProductSettings,
   saveProductSettings,
 } from "@/lib/server/product-settings";
+import { thenRemakeHome } from "@/lib/server/home-page";
 import { sameOrigin } from "@/lib/server/request-security";
 
 import { assignReleaseSlots, publicProducts, validRelease, validScheduleConfig, type ScheduleConfig } from "@/lib/listing-schedule";
@@ -54,7 +55,7 @@ export async function GET(req: Request) {
   }
 }
 
-export async function POST(req: Request) {
+async function addProduct(req: Request) {
   if (!(await isAdminRequest())) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
@@ -82,7 +83,7 @@ export async function POST(req: Request) {
   return NextResponse.json({ product: rowToProduct(data as ProductRow) }, { status: 201 });
 }
 
-export async function PATCH(req: Request) {
+async function changeProduct(req: Request) {
   if (!(await isAdminRequest())) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
@@ -190,7 +191,7 @@ export async function PATCH(req: Request) {
   return NextResponse.json({ product: rowToProduct(data as ProductRow) });
 }
 
-export async function DELETE(req: Request) {
+async function removeProduct(req: Request) {
   if (!(await isAdminRequest())) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
@@ -224,3 +225,7 @@ export async function DELETE(req: Request) {
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   return NextResponse.json({ deleted: true });
 }
+
+export const POST = thenRemakeHome(addProduct);
+export const PATCH = thenRemakeHome(changeProduct);
+export const DELETE = thenRemakeHome(removeProduct);

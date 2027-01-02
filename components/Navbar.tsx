@@ -52,7 +52,8 @@ export default function Navbar({ items }: { items?: NavItem[] }) {
         <div className="flex items-center justify-between gap-2 h-16 overflow-hidden">
 
           {/* ── Logo ── */}
-          <Link href="/" aria-label="Stacked Racks Vintage Home" className="min-w-0 shrink">
+          {/* No prefetch: home is static, so every page view would download the whole of it. */}
+          <Link href="/" prefetch={false} aria-label="Stacked Racks Vintage Home" className="min-w-0 shrink">
             <span className="font-display font-black tracking-[0.02em] leading-none uppercase">
               <span className="text-[#E8500A] text-[clamp(14px,9vw-14px,22px)] sm:text-[24px] xl:text-[27px]">STACKED</span>
               <span className="text-[#F5C300] text-[clamp(14px,9vw-14px,22px)] sm:text-[24px] xl:text-[27px] ml-1 sm:ml-2">RACKS</span>

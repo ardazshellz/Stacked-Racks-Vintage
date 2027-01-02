@@ -24,7 +24,7 @@ function ShopContent({ initialProducts }: { initialProducts: Product[] }) {
   const paramItem = searchParams.get("item");
   const paramQ = searchParams.get("q") ?? "";
 
-  const products = useProducts(initialProducts);
+  const { products } = useProducts(initialProducts);
 
   // The address holds the filters, so links, sharing and the back button keep them.
   const filters = filtersFromParams(searchParams, products);

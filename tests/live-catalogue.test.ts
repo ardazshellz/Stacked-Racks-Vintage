@@ -2,7 +2,7 @@ import test, { after, before } from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
-import { loadMenu, loadProducts } from "../lib/live-catalogue.ts";
+import { EARLY_PRODUCTS_SCRIPT, loadMenu, loadProducts } from "../lib/live-catalogue.ts";
 
 // A real local server, so a dropped connection is a real dropped connection.
 let reply: { status?: number; body: string; cut?: boolean };
@@ -39,4 +39,16 @@ test("a database failure is not read as an empty shop or menu", async () => {
   assert.equal(await loadProducts(), null);
   reply = { status: 503, body: JSON.stringify({ error: "Menu unavailable" }) };
   assert.equal(await loadMenu(), null);
+});
+
+test("the home page's early download is used once, and a failed one is not fatal", async () => {
+  reply = { body: JSON.stringify({ products: [{ id: "early" }] }) };
+  (0, eval)(EARLY_PRODUCTS_SCRIPT);
+  await globalThis.srEarlyProducts;
+  reply = { body: JSON.stringify({ products: [{ id: "later" }] }) };
+  assert.deepEqual(await loadProducts(), [{ id: "early" }]);
+  assert.deepEqual(await loadProducts(), [{ id: "later" }]);
+  globalThis.srEarlyProducts = Promise.reject(new Error("offline"));
+  assert.equal(await loadProducts(), null);
+  assert.deepEqual(await loadProducts(), [{ id: "later" }]);
 });

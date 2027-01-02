@@ -13,9 +13,11 @@ import OnTheRail from "@/components/OnTheRail";
 import ProductCard from "@/components/ProductCard";
 import ProductModal from "@/components/ProductModal";
 import ShopFilterBar from "@/components/ShopFilterBar";
+import { StockLive } from "@/components/AddToCartButton";
 import Footer from "@/components/Footer";
 import { useRouter } from "next/navigation";
 import { buildNavItems } from "@/lib/nav-items";
+import { productPath } from "@/lib/product-url";
 import { productMatchesSearch } from "@/lib/product-search";
 import { filterProducts, NO_FILTERS, shopTitle, type ShopFilters } from "@/lib/shop-filters";
 import { EUROPE_POSTAGE, WORLD_POSTAGE } from "@/lib/shipping";
@@ -122,12 +124,15 @@ export default function HomePageClient({ initialProducts }: { initialProducts: P
     }
   }, []);
 
-  const products = useProducts(initialProducts);
+  const { products, live } = useProducts(initialProducts, true);
+  // Quick view offers the piece for sale, so until the stock is live a click goes to its own page, which always is.
+  const openProduct = (product: Product) => { if (live) setSelectedProduct(product); else router.push(productPath(product)); };
   const filtered = filterProducts(products, filters).filter((p) => productMatchesSearch(p, searchQuery));
 
   const clearFilters = () => { setFilters(NO_FILTERS); setSearchQuery(""); };
 
   return (
+    <StockLive value={live}>
     <main className="min-h-screen bg-[#0a0a0a]">
       <Navbar items={buildNavItems(products)} />
 
@@ -168,7 +173,7 @@ export default function HomePageClient({ initialProducts }: { initialProducts: P
 
       <PosterHero products={products} />
       <MarqueeBanner />
-      <OnTheRail products={products} onSelect={setSelectedProduct} />
+      <OnTheRail products={products} onSelect={openProduct} />
       <CustomerReviews />
       <SectionBoxes />
 
@@ -199,11 +204,11 @@ export default function HomePageClient({ initialProducts }: { initialProducts: P
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
                   {filtered.map((product) => (
                     <ProductCard key={product.id} product={product}
-                      onClick={() => setSelectedProduct(product)} />
+                      onClick={() => openProduct(product)} />
                   ))}
                 </div>
               )}
-              <RecentlySold products={products} onSelect={setSelectedProduct} />
+              <RecentlySold products={products} onSelect={openProduct} />
 
               <div className="mt-10 text-center border border-white/8 py-8 px-4">
                 <p className="text-[#aaa] text-sm mb-1">See everything</p>
@@ -229,5 +234,6 @@ export default function HomePageClient({ initialProducts }: { initialProducts: P
 
       <Footer />
     </main>
+    </StockLive>
   );
 }
