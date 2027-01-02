@@ -1,14 +1,11 @@
 "use client";
 
-import type { Product } from "@/lib/products";
+import { recentlySold, type Product } from "@/lib/products";
 import ProductCard from "./ProductCard";
 
 /** Sold pieces sit here as proof of sales, so the main grid only shows what can be bought. */
 export default function RecentlySold({ products, onSelect }: { products: Product[]; onSelect: (product: Product) => void }) {
-  const sold = products
-    .filter((product) => product.stock <= 0)
-    .sort((a, b) => new Date(b.listedDate).getTime() - new Date(a.listedDate).getTime())
-    .slice(0, 8);
+  const sold = recentlySold(products);
   if (!sold.length) return null;
 
   return <section className="mt-12" aria-labelledby="recently-sold-heading">

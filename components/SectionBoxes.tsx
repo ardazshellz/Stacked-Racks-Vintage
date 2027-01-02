@@ -1,12 +1,12 @@
 // stickers = brighter picture for the front-page square only, so it gets a darker tint than the photos.
 // focus = background-position for the shop page banner. Men's lifts 2vw so the left man's hair touches the top edge.
 export const SECTIONS = [
-  { id: "new-in",  label: "New In",  sub: "Last 14 days", href: "/shop?new=true",     image: "/section-new-in.jpg",  focus: "center 25%" },
-  { id: "mens",    label: "Men's",   sub: "All menswear",       href: "/shop?gender=Mens",  image: "/section-mens.jpg",    focus: "center -2vw" },
-  { id: "womens",  label: "Women's", sub: "All womenswear",     href: "/shop?gender=Womens",image: "/section-womens.jpg",  focus: "center 25%" },
-  { id: "under-20", label: "Under £20", sub: "Bargain finds", href: "/shop?under=20", image: "/section-under-20-rail.jpg", focus: "center 28%", stickers: "/section-under-20-stickers.jpg" },
+  { id: "new-in",  label: "New In",  sub: "Last 14 days", href: "/shop?new=true",     image: "/section-new-in.webp",  focus: "center 25%" },
+  { id: "mens",    label: "Men's",   sub: "All menswear",       href: "/shop?gender=Mens",  image: "/section-mens.webp",    focus: "center -2vw" },
+  { id: "womens",  label: "Women's", sub: "All womenswear",     href: "/shop?gender=Womens",image: "/section-womens.webp",  focus: "center 25%" },
+  { id: "under-20", label: "Under £20", sub: "Bargain finds", href: "/shop?under=20", image: "/section-under-20-rail.webp", focus: "center 28%", stickers: "/section-under-20-stickers.webp" },
   // Shop page banner only; Marquee stays in the menu.
-  { id: "marquee", label: "Marquee", sub: "Standout pieces", href: "/shop?rare=true",image: "/section-marquee.jpg", focus: "center 25%" },
+  { id: "marquee", label: "Marquee", sub: "Standout pieces", href: "/shop?rare=true",image: "/section-marquee.webp", focus: "center 25%" },
 ] as const;
 
 export default function SectionBoxes() {

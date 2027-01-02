@@ -3,10 +3,10 @@ import "server-only";
 import { publicProduct, type Product } from "@/lib/products";
 import { rowToProduct, type ProductRow } from "@/lib/product-db";
 import { getSupabaseAdmin } from "@/lib/server/supabase";
-import { getProductSettings, PRODUCT_SETTINGS_NAME, parseProductSettings } from "@/lib/server/product-settings";
+import { PRODUCT_SETTINGS_NAME, parseProductSettings } from "@/lib/server/product-settings";
 
 import { publicProducts } from "@/lib/listing-schedule";
-import { LISTING_COLUMNS, listingProducts, type ListingRow } from "@/lib/listing-products";
+import { LISTING_COLUMNS, listingProducts } from "@/lib/listing-products";
 
 /** Owner-only fields are stripped unless includePrivate is set (owner views only). */
 export async function getPublicProducts(includePrivate = false): Promise<Product[]> {
@@ -33,31 +33,17 @@ export async function getPublicProduct(id: string, includePrivate = false): Prom
   return products.find((product) => String(product.id) === id) ?? null;
 }
 
-// Supabase returns at most 1000 rows per request by default and says nothing when it cuts a list short.
-const DB_PAGE = 1000;
-
 /** The small catalogue for home and shop: what is in stock and what RecentlySold shows, plus `item` from a shared link. */
 export async function getListingProducts(item?: string): Promise<Product[]> {
-  // Anything but a real id would make the database refuse the query and empty the shop.
-  const id = item && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(item) ? item : undefined;
-  const rows = () => getSupabaseAdmin().from("products").select(LISTING_COLUMNS).neq("name", PRODUCT_SETTINGS_NAME);
-  const read = async (query: PromiseLike<{ data: unknown; error: unknown }>) => {
-    const { data, error } = await query;
-    if (error) throw error;
-    return (data ?? []) as ListingRow[];
-  };
-  return listingProducts({
-    settings: getProductSettings,
-    inStock: async () => {
-      const all: ListingRow[] = [];
-      for (let size = DB_PAGE; size === DB_PAGE;) {
-        const page = await read(rows().gt("stock", 0).order("created_at", { ascending: false }).order("id").range(all.length, all.length + DB_PAGE - 1));
-        all.push(...page);
-        size = page.length;
-      }
-      return all;
-    },
-    sold: (from, size) => read(rows().lte("stock", 0).order("listed_date", { ascending: false }).order("created_at", { ascending: false }).order("id").range(from, from + size - 1)),
-    byId: (ids) => read(rows().in("id", ids)),
-  }, id);
+  const db = getSupabaseAdmin();
+  const page = (from: number, to: number) => db.from("products").select(LISTING_COLUMNS, { count: "exact" })
+    .neq("name", PRODUCT_SETTINGS_NAME).order("created_at", { ascending: false }).order("id").range(from, to).throwOnError();
+  const [settings, first] = await Promise.all([
+    db.from("products").select("description").eq("name", PRODUCT_SETTINGS_NAME).single().throwOnError(),
+    page(0, 999),
+  ]);
+  // Supabase cuts a long reply short (at 1000 rows by default) without an error, so ask for the rest by its count.
+  const size = first.data.length || 1;
+  const rest = await Promise.all(Array.from({ length: Math.ceil((first.count ?? 0) / size) - 1 }, (_, i) => page((i + 1) * size, (i + 2) * size - 1)));
+  return listingProducts([first, ...rest].flatMap((reply) => reply.data as ProductRow[]), settings.data.description, item);
 }

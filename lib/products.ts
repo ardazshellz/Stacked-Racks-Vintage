@@ -189,6 +189,14 @@ export function railPicks(prods: Product[], limit = 16): Product[] {
     .slice(0, limit);
 }
 
+/** The eight newest sold pieces, as the Recently sold row shows them. */
+export function recentlySold(products: Product[]): Product[] {
+  return products
+    .filter((product) => product.stock <= 0)
+    .sort((a, b) => new Date(b.listedDate).getTime() - new Date(a.listedDate).getTime())
+    .slice(0, 8);
+}
+
 /**
  * Returns brands that have ≥1 in-stock item, ordered by item-count desc.
  * Ties are broken alphabetically so the order is always deterministic.
