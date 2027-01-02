@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { saleChannel } from "@/lib/traffic-source";
+import { smallImageUrl } from "@/lib/image-cdn";
 
 export interface WebsiteOrder {
   id: string;
@@ -108,7 +109,7 @@ export default function WebsiteOrders({ orders, products, abandoned, onStatus }:
                   return (
                     <li key={index} className="flex items-center gap-3 text-sm">
                       {photo
-                        ? <a href={photo} target="_blank" rel="noreferrer" title="Open photo" className="shrink-0"><img src={photo} alt={item.name ?? "Item"} className="w-16 h-16 object-cover border border-white/10" /></a>
+                        ? <a href={photo} target="_blank" rel="noreferrer" title="Open photo" className="shrink-0"><img loading="lazy" src={smallImageUrl(photo, 400)} alt={item.name ?? "Item"} className="w-16 h-16 object-cover border border-white/10" /></a>
                         : <span className="shrink-0 w-16 h-16 grid place-items-center bg-[#171717] border border-white/10 text-[#555] text-[8px] uppercase">No photo</span>}
                       <span className="flex-1 min-w-0">
                         <span className="block font-semibold">{item.name}</span>
@@ -199,7 +200,7 @@ export function ToPostStrip({ orders, products, onOpen }: { orders: WebsiteOrder
           const town = order.customer_address.split("\n").filter(Boolean).slice(-2, -1)[0] ?? "";
           return (
             <button key={order.id} onClick={onOpen} className="snap-start shrink-0 w-[85%] sm:w-[calc(50%-6px)] flex items-center gap-3 bg-[#111] border border-[#E8500A]/50 p-3 text-left hover:border-[#E8500A]">
-              {photo ? <img src={photo} alt="" className="w-14 h-14 object-cover border border-white/10 shrink-0" /> : <span className="w-14 h-14 shrink-0 bg-[#171717] border border-white/10" />}
+              {photo ? <img loading="lazy" src={smallImageUrl(photo, 400)} alt="" className="w-14 h-14 object-cover border border-white/10 shrink-0" /> : <span className="w-14 h-14 shrink-0 bg-[#171717] border border-white/10" />}
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-semibold truncate">{first.name}{orderItems(order).length > 1 ? ` +${orderItems(order).length - 1}` : ""}</span>
                 <span className="flex flex-wrap items-center gap-2 mt-1 text-[10px]">

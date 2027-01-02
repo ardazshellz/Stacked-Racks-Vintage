@@ -27,6 +27,7 @@ import {
   type Product,
   productSizeLabel,
 } from "@/lib/products";
+import { smallImageUrl } from "@/lib/image-cdn";
 
 type Tab = "orders" | "website" | "purchases" | "listings" | "drafts" | "planner" | "email" | "analytics";
 
@@ -310,6 +311,17 @@ export default function AdminPage() {
     }
   }, []);
 
+  // Orders go stale while the page is open (a website sale, another tab), so opening Purchased stock refreshes them if they are over a minute old.
+  const ordersLoadedAt = useRef(0);
+  useEffect(() => { ordersLoadedAt.current = Date.now(); }, [orders]);
+  useEffect(() => {
+    if (tab !== "purchases" || Date.now() - ordersLoadedAt.current < 60_000) return;
+    void fetch("/api/admin-orders", { cache: "no-store" })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data) => { if (data?.orders) setOrders(data.orders); })
+      .catch(() => undefined);
+  }, [tab]);
+
   useEffect(() => {
     fetch("/api/admin/session", { cache: "no-store" })
       .then((response) => response.json())
@@ -352,19 +364,23 @@ export default function AdminPage() {
   const toConfirmCount = orders.filter((order) => saleStage(order) === "to_confirm").length;
   const soldCount = orders.filter((order) => saleStage(order) === "sold").length;
 
-  const paidOrders = orders.filter((order) => order.payment_status === "paid");
-  const revenue = paidOrders.reduce((sum, order) => sum + Number(order.total), 0);
-  const pendingFulfilment = orders.filter((order) => order.payment_status === "paid" && !["dispatched", "delivered"].includes(order.fulfilment_status ?? "paid")).length;
-  const soldStockCost = paidOrders.reduce((sum, order) => sum + orderPurchaseCost(order, products), 0);
-  const grossProfitBeforeFees = paidOrders.reduce((sum, order) => sum + Number(order.price) - orderPurchaseCost(order, products) - orderPostageCost(order), 0);
-  // 20% estimate over every paid sale (delivered or not), so it shows what to set aside as sales come in.
-  const taxToSetAside = paidOrders.reduce((sum, order) => sum + orderTax(order, products), 0);
   const currentTaxYear = taxYear(new Date().toISOString());
-  const thisYearOrders = paidOrders.filter((order) => taxYear(order.date_of_sale) === currentTaxYear);
-  const taxThisYear = thisYearOrders.reduce((sum, order) => sum + orderTax(order, products), 0);
-  const stockTax = taxByStockAge(thisYearOrders, products);
-  const accountRowList = accountRows(orders, products, exportFrom, exportTo);
-  const taxRows = taxSummary(orders, products);
+  // Memoised: these walk every order, and the page re-renders on each keystroke and every 30 seconds.
+  const { paidOrders, revenue, pendingFulfilment, soldStockCost, grossProfitBeforeFees, taxToSetAside, taxThisYear, stockTax, accountRowList, taxRows } = useMemo(() => {
+    const paidOrders = orders.filter((order) => order.payment_status === "paid");
+    const revenue = paidOrders.reduce((sum, order) => sum + Number(order.total), 0);
+    const pendingFulfilment = orders.filter((order) => order.payment_status === "paid" && !["dispatched", "delivered"].includes(order.fulfilment_status ?? "paid")).length;
+    const soldStockCost = paidOrders.reduce((sum, order) => sum + orderPurchaseCost(order, products), 0);
+    const grossProfitBeforeFees = paidOrders.reduce((sum, order) => sum + Number(order.price) - orderPurchaseCost(order, products) - orderPostageCost(order), 0);
+    // 20% estimate over every paid sale (delivered or not), so it shows what to set aside as sales come in.
+    const taxToSetAside = paidOrders.reduce((sum, order) => sum + orderTax(order, products), 0);
+    const thisYearOrders = paidOrders.filter((order) => taxYear(order.date_of_sale) === currentTaxYear);
+    const taxThisYear = thisYearOrders.reduce((sum, order) => sum + orderTax(order, products), 0);
+    const stockTax = taxByStockAge(thisYearOrders, products);
+    const accountRowList = accountRows(orders, products, exportFrom, exportTo);
+    const taxRows = taxSummary(orders, products);
+    return { paidOrders, revenue, pendingFulfilment, soldStockCost, grossProfitBeforeFees, taxToSetAside, taxThisYear, stockTax, accountRowList, taxRows };
+  }, [orders, products, exportFrom, exportTo, currentTaxYear]);
   const managedProducts = useMemo(() => {
     const query = productSearch.trim().toLowerCase();
     const sorted = products.filter((product) => product.listingStatus !== "draft").sort((a, b) =>
@@ -922,7 +938,7 @@ export default function AdminPage() {
                   const photo = products.find((product) => String(product.id) === order.item_id)?.imageUrls?.[0] || order.photo_url;
                   return <tr key={order.id} className="border-b border-white/5 hover:bg-white/[0.02]"><td className="px-4 py-3 text-[#999] text-xs"><div className="flex items-center gap-3">{photo
                     // eslint-disable-next-line @next/next/no-img-element -- small admin thumbnail from storage
-                    ? <a href={photo} target="_blank" rel="noreferrer" title="Open photo" className="shrink-0"><img src={photo} alt={order.item_name} className="w-12 h-12 object-cover border border-white/10" /></a>
+                    ? <a href={photo} target="_blank" rel="noreferrer" title="Open photo" className="shrink-0"><img loading="lazy" src={smallImageUrl(photo, 400)} alt={order.item_name} className="w-12 h-12 object-cover border border-white/10" /></a>
                     : <label title="Add a photo of the item" className="shrink-0 w-12 h-12 grid place-items-center bg-[#171717] border border-white/10 text-[#666] text-[8px] uppercase text-center cursor-pointer">Add photo<input type="file" accept="image/*" className="sr-only" onChange={(event) => void addSalePhoto(order, event.target.files?.[0])} /></label>}{new Date(order.date_of_sale).toLocaleDateString("en-GB")}</div></td><td className="px-4 py-3 text-[#E8500A] text-xs font-bold">{order.id}</td><td className="px-4 py-3"><p className="text-sm font-semibold">{order.customer_name}</p><p className="text-[#888] text-[10px]">{order.customer_email}</p></td><td className="px-4 py-3"><p className="text-sm">{order.item_name}</p><p className="text-[#888] text-[10px]">{order.brand}</p></td><td className="px-4 py-3 text-[#999] text-xs uppercase">{order.source === "stripe" ? "Website" : <select aria-label={`Sold on for ${order.id}`} value={order.source} onChange={(event) => void saveOrderPrices(order, { source: event.target.value })} className="bg-[#171717] border border-white/10 text-white text-[10px] uppercase px-2 py-2">{order.source === "manual" && <option value="manual">Manual</option>}{SALE_CHANNELS.map((channel) => <option key={channel} value={channel}>{channelName(channel)}</option>)}</select>}</td><td className="px-4 py-3"><span className="text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-1 text-[9px] uppercase">{order.payment_status}</span></td><td className="px-4 py-3"><select aria-label={`Fulfilment status for ${order.id}`} value={order.fulfilment_status ?? (order.payment_status === "paid" ? "paid" : order.payment_status)} onChange={(event) => void updateOrder(order, event.target.value)} className="bg-[#171717] border border-white/10 text-white text-[10px] uppercase px-2 py-2"><option value="paid">Paid</option><option value="packing">Packing</option><option value="dispatched">Dispatched</option><option value="delivered">Delivered</option><option value="returned">Returned</option><option value="refunded">Refunded</option></select>{order.tracking_number && <p className="text-[#F5C300] text-[9px] mt-1 max-w-32 truncate" title={order.tracking_number}>{order.tracking_number}</p>}{toConfirm && <div className="flex gap-1 mt-1">{order.fulfilment_status !== "dispatched" && <button onClick={() => void updateOrder(order, "dispatched")} className="border border-white/15 px-2 py-1 text-[9px] uppercase">Posted</button>}<button onClick={() => void updateOrder(order, "delivered")} className="bg-[#F5C300] text-[#0a0a0a] px-2 py-1 text-[9px] font-black uppercase">Confirm sold</button></div>}</td><td className="px-4 py-3 text-[#aaa] font-bold">{!toConfirm ? money(purchaseCost) : editingPrice === `${order.id}:cost` ? <input autoFocus aria-label={`Bought price for ${order.id}`} type="number" min="0" step="0.01" defaultValue={purchaseCost} onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); if (event.key === "Escape") setEditingPrice(""); }} onBlur={(event) => { const value = parseMoney(event.target.value); setEditingPrice(""); if (value !== null && value !== purchaseCost) void saveOrderPrices(order, { cost_price: value }); }} className="w-20 bg-[#171717] border border-white/10 px-2 py-1 text-white text-xs" /> : <span className="inline-flex items-center gap-1.5">{money(purchaseCost)}<button type="button" onClick={() => setEditingPrice(`${order.id}:cost`)} aria-label={`Edit bought price for ${order.id}`} title="Edit" className="text-[#666] hover:text-[#F5C300] text-[11px] font-normal">✎</button></span>}</td><td className="px-4 py-3 text-xs">{editingPrice === `${order.id}:postage` ? <input autoFocus aria-label={`Postage paid for ${order.id}`} type="number" min="0" step="0.01" defaultValue={postageCost} onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); if (event.key === "Escape") setEditingPrice(""); }} onBlur={(event) => { const value = parseMoney(event.target.value); setEditingPrice(""); if (value !== null && value !== postageCost) void saveOrderPrices(order, { postage_cost: value }); }} className="w-20 bg-[#171717] border border-white/10 px-2 py-1 text-white text-xs" /> : <span className="inline-flex items-center gap-1.5 font-bold text-[#aaa]">{money(postageCost)}<button type="button" onClick={() => setEditingPrice(`${order.id}:postage`)} aria-label={`Edit postage paid for ${order.id}`} title="Edit" className="text-[#666] hover:text-[#F5C300] text-[11px] font-normal">✎</button></span>}<div className="mt-1">{order.postage_receipt_path ? <a href={`/api/admin-orders/receipt?id=${encodeURIComponent(order.id)}`} target="_blank" rel="noreferrer" className="text-[#F5C300] text-[9px] uppercase font-black">Receipt ↗</a> : <label title="Attach the postage label or receipt (PDF, PNG or JPG)" className="text-[#777] hover:text-[#F5C300] text-[9px] uppercase cursor-pointer">+ Receipt<input type="file" accept="application/pdf,image/png,image/jpeg" className="sr-only" onChange={(event) => { void addPostageReceipt(order, event.target.files?.[0]); event.target.value = ""; }} /></label>}</div></td><td className="px-4 py-3">{editableBought ? <div className="grid gap-1"><input aria-label={`Bought from for ${order.id}`} key={`${order.id}-from-${boughtFrom}`} defaultValue={boughtFrom} placeholder="Bought from" onBlur={(event) => { const value = event.target.value.trim(); if (value !== boughtFrom) void saveOrderPrices(order, { bought_from: value }); }} className="w-32 bg-[#171717] border border-white/10 px-2 py-1 text-white text-xs" /><select aria-label={`Cost tax year for ${order.id}`} value={costYear} onChange={(event) => void saveOrderPrices(order, { cost_tax_year: event.target.value })} className="w-32 bg-[#171717] border border-white/10 px-2 py-1 text-white text-xs"><option value="">Cost year?</option>{taxYearOptions().map((year) => <option key={year} value={year}>{year}</option>)}</select></div> : <p className="text-xs text-[#aaa]">{boughtFrom || "—"}<br />{costYear}</p>}</td><td className="px-4 py-3 text-[#F5C300] font-black">{money(Number(order.price) - purchaseCost - postageCost)}</td><td className="px-4 py-3 text-[#F5C300] text-xs font-bold">{saleStage(order) === "other" ? "—" : money(orderTax(order, products))}</td><td className="px-4 py-3 text-xs font-bold">{saleStage(order) === "other" ? "—" : money(Number(order.price) - purchaseCost - postageCost - orderTax(order, products))}</td><td className="px-4 py-3 font-black">{!toConfirm ? money(order.total) : editingPrice === `${order.id}:price` ? <input autoFocus aria-label={`Sold price for ${order.id}`} type="number" min="0" step="0.01" defaultValue={Number(order.price)} onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); if (event.key === "Escape") setEditingPrice(""); }} onBlur={(event) => { const value = parseMoney(event.target.value); setEditingPrice(""); if (value !== null && value !== Number(order.price)) void saveOrderPrices(order, { price: value }); }} className="w-20 bg-[#171717] border border-white/10 px-2 py-1 text-white text-xs" /> : <span className="inline-flex items-center gap-1.5">{money(Number(order.price))}<button type="button" onClick={() => setEditingPrice(`${order.id}:price`)} aria-label={`Edit sold price for ${order.id}`} title="Edit" className="text-[#666] hover:text-[#F5C300] text-[11px] font-normal">✎</button></span>}</td></tr>;
                 })}</tbody>
               </table>
@@ -1106,7 +1122,7 @@ export default function AdminPage() {
         {tab === "planner" && <Scheduler products={products} hiddenProductIds={hiddenProductIds} scheduledReleases={scheduledReleases} quietDrops={quietDrops} now={scheduleNow} busy={scheduleBusy || saving} message={scheduleMessage} updateSchedule={updateSchedule} onEdit={(product) => { editProduct(product); setTab("listings"); }} />}
         {tab === "drafts" && <Scheduler mode="browse" products={products} hiddenProductIds={hiddenProductIds} scheduledReleases={scheduledReleases} quietDrops={quietDrops} now={scheduleNow} busy={scheduleBusy || saving} message={scheduleMessage} updateSchedule={updateSchedule} onEdit={(product) => { editProduct(product); setTab("listings"); }} />}
         {tab === "website" && <WebsiteSalesTab orders={orders} products={products} abandoned={abandoned} onStatus={(order, status) => void updateOrder(order as OrderRow, status)} />}
-        {tab === "purchases" && <PurchasedStock products={products} onProductsChanged={() => void loadDashboard()} />}
+        {tab === "purchases" && <PurchasedStock products={products} orders={orders} onProductsChanged={() => void loadDashboard()} />}
         {tab === "email" && <EmailMarketing />}
         {tab === "analytics" && <AnalyticsDashboard />}
       </div>
