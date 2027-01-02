@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { runWhileVisible } from "@/lib/run-while-visible";
 
 // 15 real 5-star Vinted reviews of the shop (picked Dec 2026, verbatim). Newest and strongest first.
 export const REVIEWS = [
@@ -49,20 +50,15 @@ export function ReviewRail() {
   useEffect(() => {
     const el = ref.current;
     if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    let last = performance.now(), frame = 0;
-    const tick = (now: number) => {
+    return runWhileVisible(el, () => { pos.current = el.scrollLeft; }, (ms) => {
       const half = el.scrollWidth / 2;
       if (held.current || manual.current) pos.current = el.scrollLeft;
       else {
-        pos.current += (now - last) * 0.035; // about 35px a second
+        pos.current += ms * 0.035; // about 35px a second
         if (pos.current >= half) pos.current -= half;
         el.scrollLeft = pos.current;
       }
-      last = now;
-      frame = requestAnimationFrame(tick);
-    };
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
+    });
   }, []);
 
   const pause = () => {
